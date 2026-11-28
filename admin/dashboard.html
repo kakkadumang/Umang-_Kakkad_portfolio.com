@@ -3422,7 +3422,7 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
       <span class="live-indicator" style="background:#e8f5e9;color:#1b5e20;border:1px solid #a5d6a7"><span class="live-dot" style="background:#2e7d32"></span> ZERO-UPLOAD LIVE CLOUD SYNC</span>
 
-      <span class="live-indicator"><span class="live-dot"></span> LIVE DATABASE</span>
+      <span id="liveDbBadge" class="live-indicator"><span class="live-dot"></span> LIVE DATABASE</span>
 
       <span id="adminEmail" class="admin-pill">Connecting…</span>
 
@@ -3513,17 +3513,17 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
       <!-- Unauthenticated Mode Warning Banner -->
 
-      <div id="authWarningBanner" style="display:none;margin-bottom:20px;background:#fff8e1;border:1px solid #ffe082;color:#8d6e00;padding:14px 20px;border-radius:12px;font-size:14px;font-weight:600;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;box-shadow:0 2px 8px rgba(0,0,0,0.04)">
+      <div id="authWarningBanner" style="display:none;margin-bottom:20px;background:#fef2f2;border:2px solid #fca5a5;color:#991b1b;padding:14px 20px;border-radius:12px;font-size:14px;font-weight:600;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;box-shadow:0 2px 8px rgba(0,0,0,0.06)">
 
         <div style="display:flex;align-items:center;gap:10px">
 
           <span style="font-size:20px">🔒</span>
 
-          <span>You are viewing the dashboard in <strong>Preview Mode</strong>. To edit and save changes live to the Cloud Database, please log in with your Admin account.</span>
+          <span><strong>Cloud Database Write Locked (No Active Supabase Session):</strong> Changes will NOT save to the database or show on other devices until you sign in with your real Supabase Auth account.</span>
 
         </div>
 
-        <a href="login.html" class="btn btn-orange" style="text-decoration:none;font-size:13px;padding:8px 16px;white-space:nowrap">Sign In to Dashboard →</a>
+        <a href="login.html" class="btn btn-orange" style="text-decoration:none;font-size:13px;padding:8px 16px;white-space:nowrap">Sign In Now →</a>
 
       </div>
 
@@ -3560,7 +3560,7 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
           </div>
 
-          <span class="status-pill">● DATABASE CONNECTED</span>
+          <span id="overviewDbStatus" class="status-pill">● CHECKING CONNECTION…</span>
 
         </div>
 
@@ -4481,6 +4481,24 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
 
 
+    function resolveAdminPreviewSrc(u) {
+      const s = String(u || "").trim();
+      if (!s) return "";
+      if (/^(https?:\/\/|data:|blob:|\/|\.\.?\/)/i.test(s)) return s;
+      return "../" + s;
+    }
+
+    function dataUrlToBlob(dataUrl) {
+      const parts = String(dataUrl).split(",");
+      const mimeMatch = parts[0].match(/:(.*?);/);
+      const mime = mimeMatch ? mimeMatch[1] : "image/jpeg";
+      const binary = atob(parts[1]);
+      const len = binary.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
+      return new Blob([bytes], { type: mime });
+    }
+
     function setupClient() {
 
       if (!window.supabase) throw new Error("Supabase library failed to load. Check your internet connection.");
@@ -4493,13 +4511,76 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
     }
 
+    async function ensureSupabaseSession() {
+      if (!client) setupClient();
+      if (!client) return false;
+      try {
+        const { data } = await Promise.race([
+          client.auth.getSession(),
+          new Promise(r => setTimeout(() => r({ data: null }), 2500))
+        ]);
+        if (data?.session?.access_token && data?.session?.user) {
+          return true;
+        }
+        // Fallback: restore saved Supabase session from sessionStorage/localStorage
+        const rawSess = sessionStorage.getItem("umang_supabase_session") || localStorage.getItem("umang_supabase_session");
+        if (rawSess) {
+          const parsedSess = JSON.parse(rawSess);
+          if (parsedSess?.access_token && parsedSess?.refresh_token) {
+            const { data: restored, error } = await client.auth.setSession({
+              access_token: parsedSess.access_token,
+              refresh_token: parsedSess.refresh_token
+            });
+            if (!error && restored?.session?.user) {
+              try {
+                sessionStorage.setItem("umang_supabase_session", JSON.stringify(restored.session));
+                localStorage.setItem("umang_supabase_session", JSON.stringify(restored.session));
+              } catch (_) {}
+              return true;
+            }
+          }
+        }
+      } catch (_) {}
+      return false;
+    }
 
+    function updateAuthStatusUI(hasActiveSession, emailLabel) {
+      const warn = el("authWarningBanner");
+      const liveBadge = el("liveDbBadge");
+      const overviewStatus = el("overviewDbStatus");
+      if (hasActiveSession) {
+        if (warn) warn.style.display = "none";
+        if (liveBadge) {
+          liveBadge.innerHTML = '<span class="live-dot"></span> LIVE DATABASE';
+          liveBadge.style.background = "";
+          liveBadge.style.color = "";
+        }
+        if (overviewStatus) {
+          overviewStatus.textContent = "● DATABASE CONNECTED (AUTHENTICATED)";
+          overviewStatus.style.background = "";
+          overviewStatus.style.color = "";
+        }
+      } else {
+        if (warn) warn.style.display = "flex";
+        if (liveBadge) {
+          liveBadge.innerHTML = '<span class="live-dot" style="background:#dc2626"></span> READ-ONLY (SIGN IN)';
+          liveBadge.style.background = "#fef2f2";
+          liveBadge.style.color = "#991b1b";
+        }
+        if (overviewStatus) {
+          overviewStatus.textContent = "⚠️ NOT SIGNED IN TO CLOUD DB (READ-ONLY)";
+          overviewStatus.style.background = "#fef2f2";
+          overviewStatus.style.color = "#991b1b";
+        }
+      }
+      if (emailLabel && el("adminEmail")) {
+        el("adminEmail").textContent = emailLabel;
+      }
+    }
 
     async function verifyAdmin() {
 
       setupClient();
-
-
 
       // 1. Instant UI Unfreeze — Hide loader and reveal dashboard immediately
 
@@ -4511,8 +4592,6 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
       if (app) app.classList.remove("hidden");
 
-
-
       // 2. Read cached admin user details
 
       let savedUser = null;
@@ -4522,8 +4601,6 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
         savedUser = JSON.parse(sessionStorage.getItem("umang_admin_user") || localStorage.getItem("umang_admin_user") || "null");
 
       } catch(_) {}
-
-
 
       if (savedUser && savedUser.email) {
 
@@ -4537,9 +4614,7 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
       }
 
-
-
-      // 3. Background non-blocking session verification & content sync
+      // 3. Verify real Supabase Auth session (required for RLS database & storage writes)
 
       (async () => {
 
@@ -4547,45 +4622,35 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
         try {
 
-          if (client) {
+          hasActiveSession = await ensureSupabaseSession();
 
-            const { data } = await Promise.race([
+          if (hasActiveSession && client) {
 
-              client.auth.getSession(),
-
-              new Promise(r => setTimeout(() => r({ data: null }), 1800))
-
-            ]);
+            const { data } = await client.auth.getSession();
 
             if (data?.session?.user?.email) {
 
-              el("adminEmail").textContent = data.session.user.email;
-
               currentUserId = data.session.user.id;
 
-              hasActiveSession = true;
+              updateAuthStatusUI(true, data.session.user.email);
 
-              const warn = el("authWarningBanner");
+            } else {
 
-              if (warn) warn.style.display = "none";
+              updateAuthStatusUI(true, savedUser?.email || "Authenticated Admin");
 
             }
 
+          } else {
+
+            updateAuthStatusUI(false, savedUser?.email ? `${savedUser.email} (Not Authenticated)` : "Read-Only Mode");
+
           }
 
-        } catch (_) {}
+        } catch (_) {
 
-
-
-        if (!hasActiveSession && (!savedUser || !savedUser.email)) {
-
-          const warn = el("authWarningBanner");
-
-          if (warn) warn.style.display = "flex";
+          updateAuthStatusUI(false, savedUser?.email || "Read-Only Mode");
 
         }
-
-
 
         try { await autoSyncInitialContent(hasActiveSession); } catch(_) {}
 
@@ -4594,8 +4659,6 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
         try { await checkCloudStatus(); } catch(_) {}
 
       })();
-
-
 
       return true;
 
@@ -4842,17 +4905,25 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       }
 
       // Sync to Supabase if available
-      if (client) {
-        try {
-          await client.from('portfolio_content').upsert({
+      let maintDbOk = false;
+      try {
+        await ensureSupabaseSession();
+        if (client) {
+          const { error } = await client.from('portfolio_content').upsert({
             section: 'maintenance_mode',
             content: config,
             updated_at: new Date().toISOString()
           }, { onConflict: 'section' });
-        } catch (_) {}
-      }
+          if (!error) maintDbOk = true;
+          else console.warn('Maintenance mode DB sync error:', error);
+        }
+      } catch (_) {}
 
-      showToast(isChecked ? '🛡️ Maintenance Mode ENABLED! Public visitors will now see the maintenance screen.' : '🚀 Maintenance Mode DISABLED! The portfolio is now LIVE to all visitors.', 3500);
+      if (maintDbOk) {
+        showToast(isChecked ? '🛡️ Maintenance Mode ENABLED in Cloud Database & Live Site!' : '🚀 Maintenance Mode DISABLED in Cloud Database! Portfolio is LIVE.', 3500);
+      } else {
+        showToast('⚠️ Saved locally only — sign in with Supabase Auth to sync Maintenance Mode to Cloud Database & other devices.', 4500);
+      }
     };
 
     window.saveMaintenanceSettings = async function() {
@@ -5160,77 +5231,42 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     }
 
     function uploadField(label, key, value, accept = "image/*") {
-
       const hasVal = Boolean(value);
-
+      const previewHref = resolveAdminPreviewSrc(value);
       return `<div>
-
         <label>${label}</label>
-
         <div style="display:flex;gap:10px;align-items:center">
-
           <input data-key="${key}" type="text" value="${escapeHtml(value)}" placeholder="Image / file URL or path will appear here" style="flex:1" oninput="updateCardImagePreview(this)">
-
-          ${hasVal ? `<a href="${escapeHtml(value)}" target="_blank" rel="noopener" class="btn btn-secondary" style="min-height:38px;padding:6px 12px;font-size:11px">Open ↗</a>` : ''}
-
+          ${hasVal ? `<a href="${escapeHtml(previewHref)}" target="_blank" rel="noopener" class="btn btn-secondary" style="min-height:38px;padding:6px 12px;font-size:11px">Open ↗</a>` : ''}
         </div>
-
         <div class="upload-box">
-
           <input data-upload="${key}" type="file" accept="${accept}">
-
-          <span class="help">📁 Choose photo from computer to upload & attach immediately</span>
-
+          <span class="help">📁 Choose photo/file from phone or desktop to upload to Cloud Storage</span>
         </div>
-
         <div class="image-preview-container ${hasVal ? '' : 'hidden'}" data-preview-box="${key}">
-
-          <img src="${escapeHtml(value || '')}" class="image-preview-thumb" alt="Preview" onerror="this.parentElement.classList.add('hidden')">
-
+          <img src="${escapeHtml(previewHref)}" class="image-preview-thumb" alt="Preview" onerror="this.parentElement.classList.add('hidden')">
           <div class="image-preview-info">
-
             <strong>Photo Linked & Ready</strong>
-
             <div style="font-size:11px;color:var(--muted);word-break:break-all">${escapeHtml(value ? (value.length > 60 ? value.slice(0,60)+'…' : value) : '')}</div>
-
           </div>
-
           <button type="button" class="btn btn-danger" style="min-height:30px;padding:4px 10px;font-size:11px" onclick="clearPhotoField(this, '${key}')">✕ Remove</button>
-
         </div>
-
       </div>`;
-
     }
 
-
-
     window.updateCardImagePreview = function(inp) {
-
       const key = inp.dataset.key;
-
       const card = inp.closest(".record-card") || inp.parentElement;
-
       const box = card.querySelector(`[data-preview-box="${key}"]`);
-
       if (!box) return;
-
       const val = inp.value.trim();
-
       const img = box.querySelector("img");
-
       if (val) {
-
-        img.src = val;
-
+        img.src = resolveAdminPreviewSrc(val);
         box.classList.remove("hidden");
-
       } else {
-
         box.classList.add("hidden");
-
       }
-
     };
 
 
@@ -5557,7 +5593,7 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
                     <div class="gallery-preview-card">
 
-                      <img src="${escapeHtml(url)}" alt="Photo ${imgIdx + 1}" onerror="this.src='../${escapeHtml(url)}'">
+                      <img src="${escapeHtml(resolveAdminPreviewSrc(url))}" alt="Photo ${imgIdx + 1}" onerror="this.style.opacity='0.3'">
 
                       <button type="button" class="remove-photo-btn" onclick="removeGalleryPhoto(${i}, ${imgIdx})" title="Delete photo">✕</button>
 
@@ -5733,114 +5769,96 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
 
 
-    // Ultra-reliable File / Photo Upload: Never fails with "URL error"
+    // Shared Cloud Storage Uploader (compresses large mobile/desktop photos & uploads to Supabase Storage)
+    async function uploadFileToCloudStorage(file) {
+      const isImg = Boolean(file.type && file.type.startsWith("image/"));
+      let dataUrl = null;
+      let uploadBody = file;
+      let contentType = file.type || "application/octet-stream";
 
-    async function uploadSelectedFile(input) {
-
-      const file = input.files && input.files[0];
-
-      if (!file) return;
-
-
-
-      const key = input.dataset.upload;
-
-      const card = input.closest(".record-card") || input.parentElement;
-
-      input.disabled = true;
-
-      notice(el("editorNotice"), "Processing photo…", "info");
-
-
-
-      try {
-
-        const dataUrl = await compressImage(file, 1600, 0.85);
-
+      if (isImg) {
+        dataUrl = await compressImage(file, 1600, 0.85);
         if (!dataUrl) throw new Error("Could not read image file.");
-
-
-
-        let finalUrl = dataUrl;
-
         try {
-
-          if (client) {
-
-            const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "-");
-
-            const path = `uploads/${Date.now()}-${safeName}`;
-
-            const { error: storageErr } = await client.storage.from(STORAGE_BUCKET).upload(path, file, {
-
-              upsert: true,
-
-              contentType: file.type || "application/octet-stream"
-
-            });
-
-            if (!storageErr) {
-
-              const { data } = client.storage.from(STORAGE_BUCKET).getPublicUrl(path);
-
-              if (data && data.publicUrl) finalUrl = data.publicUrl;
-
-            }
-
-          }
-
+          uploadBody = dataUrlToBlob(dataUrl);
+          contentType = uploadBody.type || "image/jpeg";
         } catch (_) {}
-
-
-
-        if ((currentSection === "events" || currentSection === "experience") && (key === "eventImage" || key === "experienceImage")) {
-
-          const listTextarea = card.querySelector('[data-key="images"]');
-
-          if (listTextarea) {
-
-            const values = listTextarea.value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
-
-            values.push(finalUrl);
-
-            listTextarea.value = values.join("\n");
-
-          }
-
-          currentContent = collectForm();
-
-          renderForm();
-
-        } else {
-
-          const urlInput = card.querySelector(`[data-key="${key}"]`);
-
-          if (urlInput) {
-
-            urlInput.value = finalUrl;
-
-            updateCardImagePreview(urlInput);
-
-          }
-
-        }
-
-
-
-        notice(el("editorNotice"), "✓ Photo successfully attached! Click 'Save Changes' to update your database and live website.", "success");
-
-      } catch (e) {
-
-        notice(el("editorNotice"), "Could not process photo: " + (e.message || "File error."), "error");
-
-      } finally {
-
-        input.disabled = false;
-
-        input.value = "";
-
+      } else {
+        dataUrl = await compressImage(file, 1600, 0.85);
       }
 
+      let publicUrl = null;
+      let storageError = "";
+
+      try {
+        await ensureSupabaseSession();
+        if (client) {
+          const baseName = file.name.replace(/[^a-zA-Z0-9._-]/g, "-");
+          const finalName = isImg && !/\.(jpe?g|png|webp|gif)$/i.test(baseName) ? (baseName + ".jpg") : baseName;
+          const path = `uploads/${Date.now()}-${finalName}`;
+          const { error: err } = await client.storage.from(STORAGE_BUCKET).upload(path, uploadBody, {
+            upsert: true,
+            contentType
+          });
+          if (!err) {
+            const { data } = client.storage.from(STORAGE_BUCKET).getPublicUrl(path);
+            if (data && data.publicUrl) publicUrl = data.publicUrl;
+          } else {
+            storageError = err.message || JSON.stringify(err);
+          }
+        } else {
+          storageError = "Supabase client not initialized.";
+        }
+      } catch (e) {
+        storageError = e.message || String(e);
+      }
+
+      return { publicUrl, fallbackDataUrl: dataUrl, storageError };
+    }
+
+    // File / Photo Upload for Section Editor
+    async function uploadSelectedFile(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+
+      const key = input.dataset.upload;
+      const card = input.closest(".record-card") || input.parentElement;
+      input.disabled = true;
+      notice(el("editorNotice"), "Uploading file to Cloud Storage…", "info");
+
+      try {
+        const { publicUrl, fallbackDataUrl, storageError } = await uploadFileToCloudStorage(file);
+        const finalUrl = publicUrl || fallbackDataUrl;
+        if (!finalUrl) throw new Error(storageError || "Could not process file.");
+
+        if ((currentSection === "events" || currentSection === "experience") && (key === "eventImage" || key === "experienceImage")) {
+          const listTextarea = card.querySelector('[data-key="images"]');
+          if (listTextarea) {
+            const values = listTextarea.value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+            values.push(finalUrl);
+            listTextarea.value = values.join("\n");
+          }
+          currentContent = collectForm();
+          renderForm();
+        } else {
+          const urlInput = card.querySelector(`[data-key="${key}"]`);
+          if (urlInput) {
+            urlInput.value = finalUrl;
+            updateCardImagePreview(urlInput);
+          }
+        }
+
+        if (publicUrl) {
+          notice(el("editorNotice"), "✓ Uploaded to Cloud Storage! Now click 'Save Changes to Database' to publish to the website.", "success");
+        } else {
+          notice(el("editorNotice"), `⚠️ Cloud Storage upload failed (${storageError || "not signed in"}). Attached compressed inline preview instead — sign in with Supabase Auth so uploads sync cleanly.`, "warning");
+        }
+      } catch (e) {
+        notice(el("editorNotice"), "Could not process file: " + (e.message || "File error."), "error");
+      } finally {
+        input.disabled = false;
+        input.value = "";
+      }
     }
 
 
@@ -6131,12 +6149,15 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
         currentContent = parsed;
 
-        // 3. Background non-blocking Cloud Database upsert
+        // 3. Cloud Database upsert (with session restore & clear error reporting)
         let dbSaved = false;
         let dbErrorMsg = "";
         try {
-          if (!client) setupClient();
-          if (client) {
+          const hasSess = await ensureSupabaseSession();
+          if (!hasSess) {
+            updateAuthStatusUI(false);
+            dbErrorMsg = "Not authenticated with Supabase Auth (Row-Level Security requires sign-in).";
+          } else if (client) {
             const { error: dbError } = await client.from("portfolio_content").upsert({
               section: currentSection,
               content: parsed,
@@ -6144,9 +6165,12 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
             }, { onConflict: "section" });
             if (!dbError) {
               dbSaved = true;
+              updateAuthStatusUI(true);
             } else {
               dbErrorMsg = dbError.message || JSON.stringify(dbError);
             }
+          } else {
+            dbErrorMsg = "Supabase client not initialized.";
           }
         } catch (err) {
           dbErrorMsg = err.message || String(err);
@@ -6155,16 +6179,16 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
         const timeStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
         if (dbSaved) {
           el("recordStatus").textContent = "SAVED TO CLOUD";
-          notice(el("editorNotice"), `✓ Successfully saved to Cloud Database! Live site & local site are 100% updated and in sync at ${timeStr}.`, "success");
+          notice(el("editorNotice"), `✓ Successfully saved to Cloud Database! Live site & local site (mobile & desktop) are updated at ${timeStr}.`, "success");
         } else if (dbErrorMsg && (dbErrorMsg.includes("402") || dbErrorMsg.toLowerCase().includes("quota") || dbErrorMsg.toLowerCase().includes("egress") || dbErrorMsg.toLowerCase().includes("payment"))) {
           el("recordStatus").textContent = "SAVED LOCALLY (CLOUD QUOTA)";
-          notice(el("editorNotice"), `⚠️ Saved in local browser! Supabase Cloud notice: Egress quota reached (HTTP 402). Go to https://supabase.com/dashboard -> Billing to unfreeze/reset spend cap.`, "warning");
-        } else if (dbErrorMsg) {
-          el("recordStatus").textContent = "SAVED LOCALLY";
-          notice(el("editorNotice"), `⚠️ Saved locally! Cloud notice: ${dbErrorMsg}`, "warning");
+          notice(el("editorNotice"), `⚠️ Saved in local browser only! Supabase Cloud notice: Egress quota reached (HTTP 402). Go to https://supabase.com/dashboard -> Billing to unfreeze/reset spend cap.`, "warning");
+        } else if (dbErrorMsg && (dbErrorMsg.toLowerCase().includes("row-level security") || dbErrorMsg.toLowerCase().includes("not authenticated") || dbErrorMsg.includes("42501") || dbErrorMsg.includes("401"))) {
+          el("recordStatus").textContent = "SIGN IN REQUIRED";
+          notice(el("editorNotice"), `❌ Database NOT updated: ${dbErrorMsg} Click "Sign In Now" at the top of the page with your Supabase Auth password.`, "error");
         } else {
-          el("recordStatus").textContent = "SAVED LIVE";
-          notice(el("editorNotice"), `✓ Successfully saved! All changes are live on website, mobile & dashboard at ${timeStr}.`, "success");
+          el("recordStatus").textContent = "CLOUD SAVE FAILED";
+          notice(el("editorNotice"), `⚠️ Saved locally only! Database error: ${dbErrorMsg || "Unknown error"}`, "warning");
         }
         await refreshOverview();
       } catch (e) {
@@ -6313,55 +6337,81 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
 
     function saveStoredFeedback(rows) {
-
       localStorage.setItem("uk_visitor_feedback_list", JSON.stringify(rows));
-
       cachedFeedbackRows = rows;
-
       refreshFeedbackCount();
-
     }
 
+    async function syncFeedbackToCloud(rows) {
+      saveStoredFeedback(rows);
+      try {
+        let allStore = JSON.parse(localStorage.getItem("uk_portfolio_content_all") || "{}");
+        allStore.feedback = rows;
+        localStorage.setItem("uk_portfolio_content_all", JSON.stringify(allStore));
+      } catch (_) {}
 
+      if (typeof BroadcastChannel !== 'undefined') {
+        try {
+          const syncChannel = new BroadcastChannel('portfolio_sync_channel');
+          syncChannel.postMessage({ type: 'SECTION_UPDATED', section: 'feedback', content: rows, timestamp: Date.now() });
+        } catch (_) {}
+      }
+
+      let dbOk = false;
+      let dbErr = "";
+      try {
+        const hasSess = await ensureSupabaseSession();
+        if (hasSess && client) {
+          const { error } = await client.from("portfolio_content").upsert({
+            section: "feedback",
+            content: rows,
+            updated_at: new Date().toISOString()
+          }, { onConflict: "section" });
+          if (!error) dbOk = true;
+          else dbErr = error.message || JSON.stringify(error);
+        } else {
+          dbErr = "Not signed in with Supabase Auth.";
+        }
+      } catch (e) {
+        dbErr = e.message || String(e);
+      }
+      return { dbOk, dbErr };
+    }
 
     async function loadFeedback() {
-
       const host = el("feedbackList");
-
       host.innerHTML = '<p class="sub">Loading feedback records…</p>';
-
       clearNotice(el("feedbackNotice"));
-
       el("feedbackBadge").textContent = "LOADING";
 
-
-
       try {
-
         let rows = [];
-
         if (client) {
-
           try {
-
-            const { data: dbRows, error } = await client.from("visitor_feedback").select("*").order("created_at", { ascending: false });
-
-            if (!error && Array.isArray(dbRows) && dbRows.length > 0) {
-
-              rows = dbRows;
-
+            const { data: contentRow, error: cErr } = await client
+              .from("portfolio_content")
+              .select("content")
+              .eq("section", "feedback")
+              .maybeSingle();
+            if (!cErr && Array.isArray(contentRow?.content) && contentRow.content.length > 0) {
+              rows = contentRow.content;
             }
-
           } catch (_) {}
 
+          if (!rows.length) {
+            try {
+              const { data: dbRows, error } = await client.from("visitor_feedback").select("*").order("created_at", { ascending: false });
+              if (!error && Array.isArray(dbRows) && dbRows.length > 0) {
+                rows = dbRows;
+              }
+            } catch (_) {}
+          }
         }
 
-
-
         if (!rows.length) {
-
           rows = getStoredFeedback();
-
+        } else {
+          saveStoredFeedback(rows);
         }
 
 
@@ -6561,117 +6611,63 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
         });
 
         host.querySelectorAll(".btn-save-reply").forEach(btn => {
-
           btn.addEventListener("click", async () => {
-
             const card = btn.closest(".feedback-card");
-
             const reply = card.querySelector("[data-reply-input]").value.trim();
-
             const id = btn.dataset.id;
-
             const row = cachedFeedbackRows.find(r => String(r.id) === String(id));
-
             if (row) {
-
               row.admin_reply = reply;
-
               row.admin_reply_at = new Date().toISOString();
-
-              saveStoredFeedback(cachedFeedbackRows);
-
               if (client) {
-
                 try { await client.from("visitor_feedback").update({ admin_reply: reply, admin_reply_at: row.admin_reply_at }).eq("id", id); } catch(_) {}
-
               }
-
+              const { dbOk, dbErr } = await syncFeedbackToCloud(cachedFeedbackRows);
               await loadFeedback();
-
-              notice(el("feedbackNotice"), "✓ Reply saved successfully.", "success");
-
+              notice(el("feedbackNotice"), dbOk ? "✓ Reply saved to Cloud Database & live site." : `⚠️ Saved locally only (${dbErr})`, dbOk ? "success" : "warning");
             }
-
           });
-
         });
 
-
-
         host.querySelectorAll(".toggle-edit-review").forEach(btn => {
-
           btn.addEventListener("click", () => {
-
             btn.closest(".feedback-card").querySelector("[data-review-edit]").classList.toggle("hidden");
-
           });
-
         });
 
         host.querySelectorAll(".cancel-review-edit").forEach(btn => {
-
           btn.addEventListener("click", () => btn.closest("[data-review-edit]").classList.add("hidden"));
-
         });
 
         host.querySelectorAll(".btn-save-review-edit").forEach(btn => {
-
           btn.addEventListener("click", async () => {
-
             const card = btn.closest(".feedback-card");
-
             const newText = card.querySelector("[data-edit-review-input]").value.trim();
-
             const newFn = card.querySelector("[data-edit-fn]")?.value.trim() || "";
-
             const newLn = card.querySelector("[data-edit-ln]")?.value.trim() || "";
-
             const newRating = Number(card.querySelector("[data-edit-rating]")?.value) || 5;
-
             const id = btn.dataset.id;
-
             const row = cachedFeedbackRows.find(r => String(r.id) === String(id));
-
             if (row && newText) {
-
               row.review = newText;
-
               if (newFn) row.first_name = newFn;
-
               row.last_name = newLn;
-
               row.rating = newRating;
-
-              saveStoredFeedback(cachedFeedbackRows);
-
               if (client) {
-
                 try {
-
                   await client.from("visitor_feedback").update({
-
                     review: newText,
-
                     first_name: newFn || row.first_name,
-
                     last_name: newLn,
-
                     rating: newRating
-
                   }).eq("id", id);
-
                 } catch(_) {}
-
               }
-
+              const { dbOk, dbErr } = await syncFeedbackToCloud(cachedFeedbackRows);
               await loadFeedback();
-
-              notice(el("feedbackNotice"), "✓ Visitor review updated successfully.", "success");
-
+              notice(el("feedbackNotice"), dbOk ? "✓ Visitor review updated in Cloud Database & live site." : `⚠️ Updated locally only (${dbErr})`, dbOk ? "success" : "warning");
             }
-
           });
-
         });
 
 
@@ -6705,65 +6701,35 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
 
         host.querySelectorAll(".delete-reply").forEach(btn => {
-
           btn.addEventListener("click", async () => {
-
             const id = btn.dataset.id;
-
             const row = cachedFeedbackRows.find(r => String(r.id) === String(id));
-
             if (row && confirm("Remove reply? The review will remain.")) {
-
               row.admin_reply = null;
-
               row.admin_reply_at = null;
-
-              saveStoredFeedback(cachedFeedbackRows);
-
               if (client) {
-
                 try { await client.from("visitor_feedback").update({ admin_reply: null, admin_reply_at: null }).eq("id", id); } catch(_) {}
-
               }
-
+              const { dbOk, dbErr } = await syncFeedbackToCloud(cachedFeedbackRows);
               await loadFeedback();
-
-              notice(el("feedbackNotice"), "Reply removed.", "success");
-
+              notice(el("feedbackNotice"), dbOk ? "Reply removed from Cloud Database & live site." : `⚠️ Removed locally only (${dbErr})`, dbOk ? "success" : "warning");
             }
-
           });
-
         });
 
-
-
         host.querySelectorAll(".delete-feedback").forEach(btn => {
-
           btn.addEventListener("click", async () => {
-
             const id = btn.dataset.id;
-
             if (confirm("Permanently delete this visitor review?")) {
-
               cachedFeedbackRows = cachedFeedbackRows.filter(r => String(r.id) !== String(id));
-
-              saveStoredFeedback(cachedFeedbackRows);
-
               if (client) {
-
                 try { await client.from("visitor_feedback").delete().eq("id", id); } catch(_) {}
-
               }
-
+              const { dbOk, dbErr } = await syncFeedbackToCloud(cachedFeedbackRows);
               await loadFeedback();
-
-              notice(el("feedbackNotice"), "Review deleted.", "success");
-
+              notice(el("feedbackNotice"), dbOk ? "Review deleted from Cloud Database & live site." : `⚠️ Deleted locally only (${dbErr})`, dbOk ? "success" : "warning");
             }
-
           });
-
         });
 
       } catch (e) {
@@ -6837,34 +6803,19 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
 
       cachedFeedbackRows.unshift(newRow);
-
-      saveStoredFeedback(cachedFeedbackRows);
-
-
-
       if (client) {
-
         try { await client.from("visitor_feedback").insert(newRow); } catch(_) {}
-
       }
-
-
+      const { dbOk, dbErr } = await syncFeedbackToCloud(cachedFeedbackRows);
 
       el("newRevFirstName").value = "";
-
       el("newRevLastName").value = "";
-
       el("newRevText").value = "";
-
       el("newRevReply").value = "";
-
       el("addReviewModal").classList.add("hidden");
 
-
-
       await loadFeedback();
-
-      notice(el("feedbackNotice"), "✓ New visitor review added successfully!", "success");
+      notice(el("feedbackNotice"), dbOk ? "✓ New visitor review added to Cloud Database & live site!" : `⚠️ Added locally only (${dbErr})`, dbOk ? "success" : "warning");
 
     });
 
@@ -8289,135 +8240,99 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
 
     async function loadStorageGallery() {
-
       const host = el("storageGallery");
-
       host.innerHTML = '<p class="sub">Loading gallery photos…</p>';
-
       clearNotice(el("galleryNotice"));
 
-
+      let cloudImages = [];
+      try {
+        if (client) {
+          const { data: uploadFiles } = await client.storage.from(STORAGE_BUCKET).list("uploads", { limit: 100, sortBy: { column: "created_at", order: "desc" } });
+          if (Array.isArray(uploadFiles)) {
+            uploadFiles.filter(f => f && f.name && !f.name.startsWith(".")).forEach(f => {
+              const { data } = client.storage.from(STORAGE_BUCKET).getPublicUrl("uploads/" + f.name);
+              if (data?.publicUrl) {
+                cloudImages.push({ name: f.name.replace(/^\d+-/, ""), url: data.publicUrl, category: "Cloud Upload" });
+              }
+            });
+          }
+        }
+      } catch (_) {}
 
       let customUploaded = [];
-
       try {
-
         const u = localStorage.getItem("uk_uploaded_gallery_images");
-
         if (u) customUploaded = JSON.parse(u);
-
       } catch(_) {}
 
-
-
-      const allImages = [...customUploaded, ...staticGalleryImages];
-
-
-
-      host.innerHTML = allImages.map(item => `
-
-        <div class="gallery-item">
-
-          <a href="../${escapeHtml(item.url)}" target="_blank" rel="noopener">
-
-            <img src="../${escapeHtml(item.url)}" alt="${escapeHtml(item.name)}" loading="lazy" onerror="this.src='${escapeHtml(item.url)}'">
-
-          </a>
-
-          <div style="font-weight:750;color:var(--navy);font-size:13px;margin:8px 0 2px">${escapeHtml(item.name)}</div>
-
-          <div style="font-size:11px;color:var(--muted);margin-bottom:8px"><span class="status-pill" style="font-size:10px;padding:2px 8px">${escapeHtml(item.category || 'Portfolio Image')}</span></div>
-
-          <div class="actions" style="margin-top:auto">
-
-            <button class="btn btn-secondary copy-gallery-url" data-url="${escapeHtml(item.url)}" type="button" style="min-height:34px;padding:4px 10px;font-size:11px;flex:1">📋 Copy Path</button>
-
-            <a href="../${escapeHtml(item.url)}" target="_blank" rel="noopener" class="btn btn-secondary" style="min-height:34px;padding:4px 10px;font-size:11px">Open ↗</a>
-
-          </div>
-
-        </div>
-
-      `).join("");
-
-
-
-      host.querySelectorAll(".copy-gallery-url").forEach(b => {
-
-        b.addEventListener("click", async () => {
-
-          try {
-
-            await navigator.clipboard.writeText(b.dataset.url);
-
-            notice(el("galleryNotice"), "✓ Image path copied to clipboard: " + b.dataset.url, "success");
-
-          } catch (_) {
-
-            prompt("Copy this image path:", b.dataset.url);
-
-          }
-
-        });
-
+      const seen = new Set();
+      const allImages = [...cloudImages, ...customUploaded, ...staticGalleryImages].filter(item => {
+        if (!item?.url || seen.has(item.url)) return false;
+        seen.add(item.url);
+        return true;
       });
 
+      host.innerHTML = allImages.map(item => {
+        const previewHref = resolveAdminPreviewSrc(item.url);
+        return `
+        <div class="gallery-item">
+          <a href="${escapeHtml(previewHref)}" target="_blank" rel="noopener">
+            <img src="${escapeHtml(previewHref)}" alt="${escapeHtml(item.name)}" loading="lazy" onerror="this.style.opacity='0.3'">
+          </a>
+          <div style="font-weight:750;color:var(--navy);font-size:13px;margin:8px 0 2px">${escapeHtml(item.name)}</div>
+          <div style="font-size:11px;color:var(--muted);margin-bottom:8px"><span class="status-pill" style="font-size:10px;padding:2px 8px">${escapeHtml(item.category || 'Portfolio Image')}</span></div>
+          <div class="actions" style="margin-top:auto">
+            <button class="btn btn-secondary copy-gallery-url" data-url="${escapeHtml(item.url)}" type="button" style="min-height:34px;padding:4px 10px;font-size:11px;flex:1">📋 Copy URL</button>
+            <a href="${escapeHtml(previewHref)}" target="_blank" rel="noopener" class="btn btn-secondary" style="min-height:34px;padding:4px 10px;font-size:11px">Open ↗</a>
+          </div>
+        </div>`;
+      }).join("");
+
+      host.querySelectorAll(".copy-gallery-url").forEach(b => {
+        b.addEventListener("click", async () => {
+          try {
+            await navigator.clipboard.writeText(b.dataset.url);
+            notice(el("galleryNotice"), "✓ Image URL copied to clipboard: " + b.dataset.url, "success");
+          } catch (_) {
+            prompt("Copy this image URL:", b.dataset.url);
+          }
+        });
+      });
     }
 
-
-
     el("galleryUploadInput").addEventListener("change", async event => {
-
       const file = event.target.files && event.target.files[0];
-
       if (!file) return;
-
-      notice(el("galleryNotice"), "Processing image upload…", "info");
-
+      notice(el("galleryNotice"), "Uploading image to Cloud Storage…", "info");
       try {
-
-        const dataUrl = await compressImage(file, 1600, 0.85);
+        const { publicUrl, fallbackDataUrl, storageError } = await uploadFileToCloudStorage(file);
+        const finalUrl = publicUrl || fallbackDataUrl;
+        if (!finalUrl) throw new Error(storageError || "Could not process image.");
 
         let customUploaded = [];
-
         try {
-
           const u = localStorage.getItem("uk_uploaded_gallery_images");
-
           if (u) customUploaded = JSON.parse(u);
-
         } catch(_) {}
 
-
-
         customUploaded.unshift({
-
           name: file.name.replace(/\.[^/.]+$/, ""),
-
-          url: dataUrl,
-
-          category: "Uploaded Asset"
-
+          url: finalUrl,
+          category: publicUrl ? "Cloud Upload" : "Local Cache"
         });
 
-
-
         localStorage.setItem("uk_uploaded_gallery_images", JSON.stringify(customUploaded));
-
         await loadStorageGallery();
-
-        notice(el("galleryNotice"), "✓ New image added to gallery successfully!", "success");
-
+        if (publicUrl) {
+          notice(el("galleryNotice"), "✓ Image uploaded to Supabase Cloud Storage! Copy its URL to use in any section.", "success");
+        } else {
+          notice(el("galleryNotice"), `⚠️ Cloud Storage upload failed (${storageError || "sign in required"}). Saved in local browser cache only.`, "warning");
+        }
       } catch (e) {
-
         notice(el("galleryNotice"), "Upload failed: " + e.message, "error");
-
       } finally {
-
         event.target.value = "";
-
       }
-
     });
 
 
@@ -8513,12 +8428,20 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
           row.is_published = !row.is_published;
           saveStoredFaqs(faqRows);
           renderFaqs();
-          notice(el("faqNotice"), `✓ FAQ ${row.is_published ? 'published' : 'unpublished'}.`, "success");
 
-          // Background cloud update
+          let dbOk = false;
+          let dbErr = "";
           if (client && !String(row.id).startsWith('faq-')) {
-            try { client.from("faq_items").update({ is_published: row.is_published }).eq("id", row.id).then(() => {}).catch(() => {}); } catch(_) {}
+            try {
+              await ensureSupabaseSession();
+              const { error } = await client.from("faq_items").update({ is_published: row.is_published }).eq("id", row.id);
+              if (!error) dbOk = true;
+              else dbErr = error.message || JSON.stringify(error);
+            } catch (e) {
+              dbErr = e.message || String(e);
+            }
           }
+          notice(el("faqNotice"), dbOk ? `✓ FAQ ${row.is_published ? 'published' : 'unpublished'} in Cloud Database.` : `⚠️ Updated locally only (${dbErr || 'Sign in required'}).`, dbOk ? "success" : "warning");
         });
       });
 
@@ -8529,11 +8452,20 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
           saveStoredFaqs(faqRows);
           renderFaqs();
           await refreshFaqMetric();
-          notice(el("faqNotice"), "✓ FAQ deleted successfully.", "success");
 
+          let dbOk = false;
+          let dbErr = "";
           if (client && !String(btn.dataset.id).startsWith('faq-')) {
-            try { client.from("faq_items").delete().eq("id", btn.dataset.id).then(() => {}).catch(() => {}); } catch(_) {}
+            try {
+              await ensureSupabaseSession();
+              const { error } = await client.from("faq_items").delete().eq("id", btn.dataset.id);
+              if (!error) dbOk = true;
+              else dbErr = error.message || JSON.stringify(error);
+            } catch (e) {
+              dbErr = e.message || String(e);
+            }
           }
+          notice(el("faqNotice"), dbOk ? "✓ FAQ deleted from Cloud Database." : `⚠️ Deleted locally only (${dbErr || 'Sign in required'}).`, dbOk ? "success" : "warning");
         });
       });
     }
@@ -8595,22 +8527,38 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
         renderFaqs();
         await refreshFaqMetric();
 
+        let dbOk = false;
+        let dbErr = "";
         if (client) {
           const payload = { question, answer, category, display_order: order, is_published: isPublished };
           try {
-            if (id && !String(id).startsWith('faq-')) {
-              client.from("faq_items").update(payload).eq("id", id).then(() => {}).catch(() => {});
+            const hasSess = await ensureSupabaseSession();
+            if (!hasSess) {
+              dbErr = "Sign in with Supabase Auth required.";
+            } else if (id && !String(id).startsWith('faq-')) {
+              const { error } = await client.from("faq_items").update(payload).eq("id", id);
+              if (!error) dbOk = true;
+              else dbErr = error.message || JSON.stringify(error);
             } else {
-              client.from("faq_items").insert(payload).then(() => {}).catch(() => {});
+              const { error } = await client.from("faq_items").insert(payload);
+              if (!error) dbOk = true;
+              else dbErr = error.message || JSON.stringify(error);
             }
-          } catch (_) {}
+          } catch (e) {
+            dbErr = e.message || String(e);
+          }
         }
 
         el("faqForm").reset();
         el("faqId").value = "";
         el("faqFormTitle").textContent = "Add a New FAQ";
         btn.textContent = "💾 Save FAQ";
-        notice(el("faqNotice"), id ? "✓ FAQ updated successfully!" : "✓ FAQ added successfully! Published live to website.", "success");
+        if (dbOk) {
+          await loadFaqs();
+          notice(el("faqNotice"), id ? "✓ FAQ updated in Cloud Database & live site!" : "✓ FAQ added to Cloud Database & live site!", "success");
+        } else {
+          notice(el("faqNotice"), `⚠️ Saved locally only (${dbErr || 'Sign in required'}). Cloud DB not updated.`, "warning");
+        }
       } catch (e) {
         notice(el("faqNotice"), "Error: " + e.message, "error");
       } finally {
