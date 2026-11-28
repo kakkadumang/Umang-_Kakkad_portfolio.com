@@ -1,7 +1,7 @@
 /* Umang Kakkad Portfolio - Service Worker */
 /* Enables offline error handling, PWA installation, and caching so the site can display custom offline UI */
 
-const CACHE_NAME = 'umang-portfolio-v2';
+const CACHE_NAME = 'umang-portfolio-v3';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

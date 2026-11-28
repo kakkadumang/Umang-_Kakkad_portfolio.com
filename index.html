@@ -3059,6 +3059,7 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
                 document.documentElement.classList.remove('uk-is-maintenance');
             }
         }
+        window.ukApplyMaintenanceUI = applyMaintenanceUI;
 
         // 1. Instant check from localStorage
         const cached = JSON.parse(localStorage.getItem('uk_portfolio_content_all') || '{}');
@@ -6860,127 +6861,73 @@ window.loadAndRenderPortfolio = async function(isRealtime = false) {
   const arr = v => Array.isArray(v) ? v : (v ? [v] : []);
 
   const url = v => {
-
     v = String(v || '').trim();
-
     if (!v) return '';
-
-    // Automatically remap any Supabase Storage URLs to local assets/images/
-    const sbMatch = v.match(/portfolio-images\/([^?#]+)/);
-
-    if (sbMatch && sbMatch[1]) {
-
-      return 'assets/images/' + decodeURIComponent(sbMatch[1]);
-
-    }
-
-    if (/^(https?:\/\/|\/|data:image\/|blob:|assets\/|images\/|files\/|\.\.?\/)/i.test(v)) return v;
-
+    // Keep remote URLs (including Supabase Storage uploads), data URLs, and valid relative paths intact
+    if (/^(https?:\/\/|\/|data:|blob:|assets\/|images\/|files\/|\.\.?\/)/i.test(v)) return v;
     if (/\.(jpe?g|png|gif|svg|webp|ico|pdf)$/i.test(v)) {
-
       return 'assets/images/' + v;
-
     }
-
     return v;
-
   };
 
-
-
-  // Deep sanitizer for any cached Supabase storage URLs
+  // Preserve valid Supabase Storage URLs (only fix previously broken assets/images/uploads/ cache entries if any)
   const sanitizeStorageUrls = obj => {
-
     if (!obj) return obj;
-
     if (typeof obj === 'string') {
-
-      const m = obj.match(/portfolio-images\/([^?#]+)/);
-
-      return m && m[1] ? 'assets/images/' + decodeURIComponent(m[1]) : obj;
-
+      if (obj.startsWith('assets/images/uploads/')) {
+        return SUPABASE_URL + '/storage/v1/object/public/portfolio-images/' + obj.slice('assets/images/'.length);
+      }
+      return obj;
     }
-
     if (Array.isArray(obj)) return obj.map(sanitizeStorageUrls);
-
     if (typeof obj === 'object') {
-
       const out = {};
-
       for (const k in obj) out[k] = sanitizeStorageUrls(obj[k]);
-
       return out;
-
     }
-
     return obj;
-
   };
-
-
 
   try {
-
     let d = {};
 
-
-
     // 1. Check local storage cache for instant render (sanitized)
-
     try {
-
       const localStore = JSON.parse(localStorage.getItem('uk_portfolio_content_all') || '{}');
-
       if (localStore && typeof localStore === 'object') {
-
         Object.assign(d, sanitizeStorageUrls(localStore));
-
       }
-
     } catch (_) {}
 
-
-
     // 2. Fetch live data from Supabase Cloud Database with cache-busting timestamp
-
     try {
-
-      const fetchUrl = `${SUPABASE_URL.replace(/\/$/, '')}/rest/v1/portfolio_content?select=section,content,updated_at`;
-
+      const fetchUrl = `${SUPABASE_URL.replace(/\/$/, '')}/rest/v1/portfolio_content?select=section,content,updated_at&_t=${Date.now()}`;
       const r = await fetch(fetchUrl, {
-
         headers: {
-
           apikey: SUPABASE_PUBLISHABLE_KEY,
-
           Authorization: 'Bearer ' + SUPABASE_PUBLISHABLE_KEY,
-
           Accept: 'application/json',
-
           'Cache-Control': 'no-cache, no-store, must-revalidate',
-
           'Pragma': 'no-cache'
-
         },
-
         cache: 'no-store'
-
       });
-
       if (r.ok) {
-
         const rows = await r.json();
-
         rows.forEach(x => { d[x.section] = x.content; });
-
         try { localStorage.setItem('uk_portfolio_content_all', JSON.stringify(d)); } catch (_) {}
-
       }
-
     } catch (fetchErr) {
-
       console.warn('Database fetch fallback to cache:', fetchErr);
+    }
 
+    // Apply Cloud Maintenance Mode state if present in portfolio_content
+    if (d.maintenance_mode && typeof d.maintenance_mode === 'object') {
+      try { localStorage.setItem('uk_portfolio_content_maintenance_mode', JSON.stringify(d.maintenance_mode)); } catch (_) {}
+      if (typeof window.ukApplyMaintenanceUI === 'function') {
+        window.ukApplyMaintenanceUI(d.maintenance_mode);
+      }
     }
 
 
@@ -7945,75 +7892,58 @@ window.loadAndRenderPortfolio(false);
 
 
 // 1. BroadcastChannel Listener (Instant local tab-to-tab sync)
-
 if (typeof BroadcastChannel !== 'undefined') {
-
   try {
-
     const syncChannel = new BroadcastChannel('portfolio_sync_channel');
-
     syncChannel.onmessage = function(event) {
-
       if (event.data && event.data.type === 'SECTION_UPDATED') {
-
         console.log('[Portfolio Realtime] Broadcast sync received for:', event.data.section);
-
-        window.loadAndRenderPortfolio(true);
-
+        if (event.data.section === 'faq' && typeof window.reloadPortfolioFaqs === 'function') {
+          window.reloadPortfolioFaqs();
+        } else {
+          window.loadAndRenderPortfolio(true);
+        }
       }
-
     };
-
   } catch (_) {}
-
 }
 
-
-
 // 2. Storage event listener (fallback cross-window sync)
-
 window.addEventListener('storage', function(e) {
-
   if (e.key === 'uk_portfolio_content_all' || (e.key && e.key.startsWith('uk_portfolio_content_'))) {
-
     window.loadAndRenderPortfolio(true);
-
+  } else if (e.key === 'uk_faq_items' && typeof window.reloadPortfolioFaqs === 'function') {
+    window.reloadPortfolioFaqs();
   }
-
 });
 
-
-
-// 3. Supabase Realtime WebSocket Listener (Pushes live updates to any device anywhere)
-
-if (window.supabase) {
-
-  try {
-
-    const SUPABASE_URL = 'https://rxbggmwzgbshmpjareav.supabase.co';
-
-    const SUPABASE_KEY = 'sb_publishable_ptDO2uplwLjlJ2i-KCvkmA_1rcvyeGY';
-
-    const liveClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-    liveClient.channel('portfolio_cloud_sync')
-
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'portfolio_content' }, function(payload) {
-
-        console.log('[Portfolio Realtime] Cloud Database push received:', payload);
-
-        window.loadAndRenderPortfolio(true);
-
-      })
-
-      .subscribe();
-
-  } catch (err) {
-
-    console.warn('[Portfolio Realtime] Cloud subscription:', err);
-
+// 3. Refresh automatically when tab becomes visible again (mobile / desktop tab switching)
+document.addEventListener('visibilitychange', function() {
+  if (!document.hidden) {
+    window.loadAndRenderPortfolio(false);
+    if (typeof window.reloadPortfolioFaqs === 'function') window.reloadPortfolioFaqs();
   }
+});
 
+// 4. Supabase Realtime WebSocket Listener (Pushes live updates to any device anywhere)
+if (window.supabase) {
+  try {
+    const SUPABASE_URL = 'https://rxbggmwzgbshmpjareav.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_ptDO2uplwLjlJ2i-KCvkmA_1rcvyeGY';
+    const liveClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    liveClient.channel('portfolio_cloud_sync')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'portfolio_content' }, function(payload) {
+        console.log('[Portfolio Realtime] Cloud Database push received:', payload);
+        window.loadAndRenderPortfolio(true);
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'faq_items' }, function(payload) {
+        console.log('[Portfolio Realtime] FAQ push received:', payload);
+        if (typeof window.reloadPortfolioFaqs === 'function') window.reloadPortfolioFaqs();
+      })
+      .subscribe();
+  } catch (err) {
+    console.warn('[Portfolio Realtime] Cloud subscription:', err);
+  }
 }
 
 </script>
@@ -8307,50 +8237,30 @@ if (window.supabase) {
 
 
     // 2. Background non-blocking sync with Supabase cloud database
-
-    (async function syncFaqsWithCloud() {
-
+    async function syncFaqsWithCloud() {
         try {
-
             if (!window.supabase) return;
-
             const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
             const { data, error } = await client
-
                 .from('faq_items')
-
                 .select('id, question, answer, category, display_order')
-
                 .eq('is_published', true)
-
                 .order('display_order', { ascending: true })
-
                 .order('id', { ascending: true });
 
-
-
             if (!error && Array.isArray(data) && data.length > 0) {
-
                 allFaqs = data;
-
                 try { localStorage.setItem('uk_faq_items', JSON.stringify(data)); } catch (_) {}
-
                 renderCategories();
-
                 renderFaqs();
-
             }
-
         } catch (cloudErr) {
-
             console.warn('[FAQ Sync] Cloud database notice:', cloudErr.message || cloudErr);
-
             // Verified local FAQs stay active — NEVER display error box to user
-
         }
-
-    })();
+    }
+    window.reloadPortfolioFaqs = syncFaqsWithCloud;
+    syncFaqsWithCloud();
 
 })();
 
