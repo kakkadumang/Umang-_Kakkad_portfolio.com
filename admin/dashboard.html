@@ -5038,8 +5038,7 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     }
 
     async function refreshVisitorStats() {
-      const CLOUD_STATS_URL = "https://api.restful-api.dev/objects/ff808181a09d98f701a1c8e29e41043e";
-      const BASE_TOTAL_COUNT = 1067;
+      const BASE_SITE_VIEWS_COUNT = 1138;
       const BASE_TOTAL_VIEWS = 893;
 
       const now = new Date();
@@ -5065,27 +5064,34 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
           }
         }
 
-        // 1. Synchronize from Cloud Store (Works across all devices, localhost, GitHub & mobile)
-        try {
-          const cloudRes = await fetch(CLOUD_STATS_URL + "?_t=" + Date.now(), { cache: "no-store" });
-          if (cloudRes.ok) {
-            const cloudJson = await cloudRes.json();
-            const cd = cloudJson && cloudJson.data;
-            if (cd) {
-              if (typeof cd.totalViews === 'number' && cd.totalViews > total) total = cd.totalViews;
-              if (cd.statsVersion === 2) {
-                mergeDailyCounts(dailyCounts, cd.dailyCounts, validKeysSet);
-                if (cd.date === todayDateStr && typeof cd.todayViews === 'number' && cd.todayViews > (dailyCounts[todayDateStr] || 0)) {
-                  dailyCounts[todayDateStr] = cd.todayViews;
-                }
-              }
-            }
-          }
-        } catch (_) {}
-
-        // 2. Synchronize with Supabase portfolio_content visitor_stats
+        // 1. Synchronize live global traffic directly from Supabase site_views + visitor_stats (across mobile, laptop, localhost & GitHub)
         if (client) {
           try {
+            const { count: rawTotal, error: errTotal } = await client
+              .from("site_views")
+              .select("id", { count: "exact", head: true });
+            if (!errTotal && typeof rawTotal === "number" && rawTotal > 0) {
+              const compTotal = BASE_TOTAL_VIEWS + Math.max(0, rawTotal - BASE_SITE_VIEWS_COUNT);
+              if (compTotal > total) total = compTotal;
+            }
+
+            const sevenDaysAgo = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6, 0, 0, 0, 0);
+            const { data: recentRows, error: errRecent } = await client
+              .from("site_views")
+              .select("viewed_at")
+              .gte("viewed_at", sevenDaysAgo.toISOString())
+              .order("viewed_at", { ascending: false })
+              .limit(2000);
+            if (!errRecent && Array.isArray(recentRows)) {
+              const sbDaily = {};
+              recentRows.forEach(r => {
+                if (!r || !r.viewed_at) return;
+                const k = new Date(r.viewed_at).toLocaleDateString("en-CA");
+                if (validKeysSet.has(k)) sbDaily[k] = (sbDaily[k] || 0) + 1;
+              });
+              mergeDailyCounts(dailyCounts, sbDaily, validKeysSet);
+            }
+
             const { data: contentData, error: contentErr } = await client
               .from("portfolio_content")
               .select("content")
@@ -5102,14 +5108,7 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
                 }
               }
             }
-
-            // Sync with site_views count if available
-            const { count: rawTotal, error: errTotal } = await client.from("site_views").select("*", { count: "exact", head: true });
-            if (!errTotal && typeof rawTotal === "number" && rawTotal > 0) {
-              const compTotal = 756 + Math.max(0, rawTotal - BASE_TOTAL_COUNT);
-              if (compTotal > total) total = compTotal;
-            }
-          } catch (err) {}
+          } catch (_) {}
         }
 
         const today = Number(dailyCounts[todayDateStr] || 0);
@@ -5323,7 +5322,7 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
 
 
-    function compressImage(file, maxWidth = 1600, quality = 0.85) {
+    function compressImage(file, maxWidth = 1280, quality = 0.78) {
 
       return new Promise((resolve) => {
 
@@ -5522,7 +5521,7 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
           ${textareaField("Hero Description", "heroDescription", d.heroDescription || "")}
 
-          ${field("Total Synchronized Portfolio Visitors Count (Same across Android, Laptop, Local & GitHub)", "totalViews", d.totalViews || "893", "number")}
+          ${field("Total Synchronized Portfolio Visitors Count (Same across Android, Laptop, Local & GitHub)", "totalViews", Math.max(Number(d.totalViews || 0), Number(localStorage.getItem("uk_visit_total_count") || "894")), "number")}
 
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
 
@@ -6259,7 +6258,8 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
         // Special handling for Site Settings totalViews synchronization
         if (currentSection === "site_settings" && parsed.totalViews) {
           const customViews = Number(parsed.totalViews);
-          if (!isNaN(customViews) && customViews > 0) {
+          const currentBestViews = Number(localStorage.getItem("uk_visit_total_count") || "893");
+          if (!isNaN(customViews) && customViews >= currentBestViews && customViews > 0) {
             try {
               localStorage.setItem("uk_visit_total_count", String(customViews));
               if (el("totalViews")) el("totalViews").textContent = customViews.toLocaleString("en-IN");
@@ -6267,32 +6267,6 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
                 const syncChannel = new BroadcastChannel('portfolio_sync_channel');
                 syncChannel.postMessage({ type: 'SITE_VIEW_RECORDED', totalViews: customViews, timestamp: Date.now() });
               }
-            } catch (_) {}
-
-            // Push custom views to Cloud Store (instant sync across mobile, laptop & all browsers)
-            try {
-              const curDate = new Date().toLocaleDateString('en-CA');
-              const curToday = localStorage.getItem("uk_visit_day_date") === curDate ? Number(localStorage.getItem("uk_visit_day_count") || "0") : 0;
-              let curDaily = {};
-              try { curDaily = JSON.parse(localStorage.getItem("uk_visit_daily_counts") || "{}"); } catch (_) {}
-              if (curToday > 0) curDaily[curDate] = curToday;
-              const curWeek = Math.max(curToday, Number(localStorage.getItem("uk_visit_week_count") || String(curToday)));
-              fetch("https://api.restful-api.dev/objects/ff808181a09d98f701a1c8e29e41043e", {
-                method: "PUT",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  name: "umang_portfolio_visitor_stats",
-                  data: {
-                    statsVersion: 2,
-                    totalViews: customViews,
-                    todayViews: curToday,
-                    weekViews: curWeek,
-                    dailyCounts: curDaily,
-                    date: curDate,
-                    updatedAt: new Date().toISOString()
-                  }
-                })
-              }).catch(() => {});
             } catch (_) {}
 
             if (client) {
