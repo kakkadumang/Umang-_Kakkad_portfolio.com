@@ -6672,9 +6672,7 @@ window.loadAndRenderPortfolio = async function(isRealtime = false) {
         headers: {
           apikey: SUPABASE_PUBLISHABLE_KEY,
           Authorization: 'Bearer ' + SUPABASE_PUBLISHABLE_KEY,
-          Accept: 'application/json',
-          'Cache-Control': 'no-cache, no-store, must-revalidate',
-          'Pragma': 'no-cache'
+          Accept: 'application/json'
         },
         cache: 'no-store'
       });
@@ -7655,13 +7653,19 @@ window.addEventListener('storage', function(e) {
   }
 });
 
-// 3. Refresh automatically when tab becomes visible again (mobile / desktop tab switching)
+// 3. Refresh automatically when tab becomes visible/focused or periodically (mobile / desktop / local / GitHub sync)
 document.addEventListener('visibilitychange', function() {
   if (!document.hidden) {
     window.loadAndRenderPortfolio(false);
     if (typeof window.reloadPortfolioFaqs === 'function') window.reloadPortfolioFaqs();
   }
 });
+window.addEventListener('focus', function() {
+  window.loadAndRenderPortfolio(false);
+});
+setInterval(function() {
+  if (!document.hidden) window.loadAndRenderPortfolio(false);
+}, 15000);
 
 // 4. Supabase Realtime WebSocket Listener (Pushes live updates to any device anywhere)
 if (window.supabase) {
@@ -8084,9 +8088,8 @@ setInterval(updateLiveGreeting, 30000);
 
 
 
-// Synchronized Real-Time Visitor Counter (Accurate Midnight Reset + 7-Day Rolling + Total Across Mobile, Desktop, Local & GitHub)
+// Synchronized Real-Time Visitor Counter (Accurate Midnight Reset + 7-Day Rolling + Total Across Mobile, Desktop, Local & GitHub via Supabase site_views)
 (function () {
-    const CLOUD_STATS_URL = "https://api.restful-api.dev/objects/ff808181a09d98f701a1c8e29e41043e";
     const SUPABASE_URL = "https://rxbggmwzgbshmpjareav.supabase.co";
     const SUPABASE_KEY = "sb_publishable_ptDO2uplwLjlJ2i-KCvkmA_1rcvyeGY";
     let client = null;
@@ -8096,7 +8099,7 @@ setInterval(updateLiveGreeting, 30000);
         } catch (_) {}
     }
 
-    const BASE_TOTAL_COUNT = 1067;
+    const BASE_SITE_VIEWS_COUNT = 1138;
     const BASE_TOTAL_VIEWS = 893;
 
     function getLast7DateKeys(refDate) {
@@ -8208,32 +8211,47 @@ setInterval(updateLiveGreeting, 30000);
     updateDOMCounter(total, today, week);
 
     async function runVisitorSync() {
-        let cloudSynced = false;
-        let cloudHasV2 = false;
-
-        // 1. Fetch live global stats from Cloud Store (shared across local, GitHub, mobile & desktop)
-        try {
-            const cloudRes = await fetch(CLOUD_STATS_URL + "?_t=" + Date.now(), { cache: "no-store" });
-            if (cloudRes.ok) {
-                const cloudJson = await cloudRes.json();
-                const cd = cloudJson && cloudJson.data;
-                if (cd) {
-                    if (typeof cd.totalViews === 'number' && cd.totalViews > total) total = cd.totalViews;
-                    if (cd.statsVersion === 2) {
-                        cloudHasV2 = true;
-                        mergeDailyCounts(dailyCounts, cd.dailyCounts, validKeysSet);
-                        if (cd.date === todayDateStr && typeof cd.todayViews === 'number' && cd.todayViews > (dailyCounts[todayDateStr] || 0)) {
-                            dailyCounts[todayDateStr] = cd.todayViews;
-                        }
-                    }
-                    cloudSynced = true;
+        // 1. Insert genuine fresh visit directly into Supabase site_views (works identically across Mobile, Laptop, Localhost & GitHub Pages)
+        if (client && isFreshVisit) {
+            try {
+                const { error: insErr } = await client.from("site_views").insert([{
+                    viewed_at: new Date().toISOString()
+                }]);
+                if (!insErr) {
+                    sessionStorage.setItem("uk_site_session_tracked", "true");
                 }
-            }
-        } catch (_) {}
+            } catch (_) {}
+        }
 
-        // 2. Synchronize from Supabase portfolio_content visitor_stats (read-only)
+        // 2. Fetch live global counts from Supabase site_views + portfolio_content visitor_stats
         if (client) {
             try {
+                const { count: rawTotal, error: errTotal } = await client
+                    .from("site_views")
+                    .select("id", { count: "exact", head: true });
+                if (!errTotal && typeof rawTotal === "number" && rawTotal > 0) {
+                    const computedTotal = BASE_TOTAL_VIEWS + Math.max(0, rawTotal - BASE_SITE_VIEWS_COUNT);
+                    if (computedTotal > total) total = computedTotal;
+                }
+
+                // Fetch last 7 days of site_views rows and bucket by local YYYY-MM-DD (exact midnight reset across all devices)
+                const sevenDaysAgo = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 6, 0, 0, 0, 0);
+                const { data: recentRows, error: errRecent } = await client
+                    .from("site_views")
+                    .select("viewed_at")
+                    .gte("viewed_at", sevenDaysAgo.toISOString())
+                    .order("viewed_at", { ascending: false })
+                    .limit(2000);
+                if (!errRecent && Array.isArray(recentRows)) {
+                    const sbDaily = {};
+                    recentRows.forEach(r => {
+                        if (!r || !r.viewed_at) return;
+                        const k = new Date(r.viewed_at).toLocaleDateString("en-CA");
+                        if (validKeysSet.has(k)) sbDaily[k] = (sbDaily[k] || 0) + 1;
+                    });
+                    mergeDailyCounts(dailyCounts, sbDaily, validKeysSet);
+                }
+
                 const { data: contentData, error: contentErr } = await client
                     .from("portfolio_content")
                     .select("content")
@@ -8250,26 +8268,17 @@ setInterval(updateLiveGreeting, 30000);
                         }
                     }
                 }
-
-                const { count: rawTotal, error: errTotal } = await client.from("site_views").select("*", { count: "exact", head: true });
-                if (!errTotal && typeof rawTotal === "number" && rawTotal > 0) {
-                    const computedTotal = 756 + Math.max(0, rawTotal - BASE_TOTAL_COUNT);
-                    if (computedTotal > total) total = computedTotal;
-                }
             } catch (_) {}
         }
 
-        // Compute current today & 7-day rolling totals before incrementing
-        today = Number(dailyCounts[todayDateStr] || 0);
-
-        // 3. Genuine fresh site visit: Increment today (+1), 7-day (+1 via dailyCounts), and total (+1)!
-        if (isFreshVisit) {
+        // Fallback local increment if offline/without DB response on fresh visit
+        if (isFreshVisit && sessionStorage.getItem("uk_site_session_tracked") !== "true") {
             sessionStorage.setItem("uk_site_session_tracked", "true");
-            today += 1;
-            dailyCounts[todayDateStr] = today;
+            dailyCounts[todayDateStr] = (Number(dailyCounts[todayDateStr] || 0)) + 1;
             total += 1;
         }
 
+        today = Number(dailyCounts[todayDateStr] || 0);
         week = last7Keys.reduce((sum, k) => sum + (Number(dailyCounts[k]) || 0), 0);
         if (week < today) week = today;
         if (total < week) total = week;
@@ -8286,48 +8295,7 @@ setInterval(updateLiveGreeting, 30000);
 
         updateDOMCounter(total, today, week);
 
-        // 4. Push updated v2 stats to Cloud Store (keeps mobile, laptop, localhost & GitHub Pages in sync)
-        if (isFreshVisit || !cloudSynced || !cloudHasV2) {
-            try {
-                await fetch(CLOUD_STATS_URL, {
-                    method: "PUT",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({
-                        name: "umang_portfolio_visitor_stats",
-                        data: {
-                            statsVersion: 2,
-                            totalViews: total,
-                            todayViews: today,
-                            weekViews: week,
-                            dailyCounts: dailyCounts,
-                            date: todayDateStr,
-                            lastDevice: deviceType,
-                            lastBrowser: browser,
-                            lastPlatform: platform,
-                            updatedAt: new Date().toISOString()
-                        }
-                    })
-                });
-            } catch (_) {}
-        }
-
-        // 5. Non-blocking site_views insert (if permitted by DB policy)
-        if (client && isFreshVisit) {
-            try {
-                client.from("site_views").insert([{
-                    viewed_at: new Date().toISOString(),
-                    device: deviceType,
-                    platform: platform,
-                    browser: browser,
-                    screen: screenRes,
-                    page: pageLocation,
-                    user_agent: ua || 'Web Client',
-                    status: 'active'
-                }]).then(() => {}).catch(() => {});
-            } catch (_) {}
-        }
-
-        // 6. Broadcast across open tabs and windows
+        // Broadcast across open tabs and windows
         try {
             if (typeof BroadcastChannel !== 'undefined') {
                 const syncChannel = new BroadcastChannel('portfolio_sync_channel');
