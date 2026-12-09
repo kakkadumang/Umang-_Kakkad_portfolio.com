@@ -3765,7 +3765,7 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
             <div class="shortcut-card" data-jump="notices"><div class="shortcut-icon">📣</div><div><div class="shortcut-name">Latest Updates</div><div class="shortcut-sub">Announcement ticker</div></div></div>
 
-            <div class="shortcut-card" data-jump="site_settings"><div class="shortcut-icon">⚙️</div><div><div class="shortcut-name">Site Settings</div><div class="shortcut-sub">Header titles & branding</div></div></div>
+            <div class="shortcut-card" data-jump="site_settings"><div class="shortcut-icon">⚙️</div><div><div class="shortcut-name">Site Settings &amp; Hero Slideshow</div><div class="shortcut-sub">Branding, colors &amp; background photos</div></div></div>
 
           </div>
 
@@ -4367,11 +4367,29 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
         heroDescription: "Building reliable desktop and web applications with modern technologies.",
 
-        totalViews: 756,
+        totalViews: 893,
 
         primaryColor: "#003399",
 
-        accentColor: "#FF9900"
+        accentColor: "#FF9900",
+
+        heroSlides: [
+
+          "assets/images/profile.jpg",
+
+          "assets/images/inflibnet-visit-1.jpeg",
+
+          "assets/images/inflibnet-visit-2.jpeg",
+
+          "assets/images/inflibnet-visit-3.jpeg",
+
+          "assets/images/satkar-samarambh-speech-2.jpg",
+
+          "assets/images/wordpress-event-speech-1.jpg",
+
+          "assets/images/wordpress-event-speech-2.jpg"
+
+        ]
 
       }
 
@@ -5001,56 +5019,71 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
 
 
+    function getLast7DateKeys(refDate = new Date()) {
+      const keys = [];
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate() - i);
+        keys.push(d.toLocaleDateString('en-CA'));
+      }
+      return keys;
+    }
+
+    function mergeDailyCounts(target, source, validKeysSet) {
+      if (!source || typeof source !== 'object') return;
+      for (const k of Object.keys(source)) {
+        if (!validKeysSet.has(k)) continue;
+        const val = Number(source[k]) || 0;
+        if (val > (target[k] || 0)) target[k] = val;
+      }
+    }
+
     async function refreshVisitorStats() {
       const CLOUD_STATS_URL = "https://api.restful-api.dev/objects/ff808181a09d98f701a1c8e29e41043e";
       const BASE_TOTAL_COUNT = 1067;
-      const BASE_TOTAL_VIEWS = 756;
-      const BASE_TODAY_COUNT = 68;
-      const BASE_TODAY_VIEWS = 60;
-      const BASE_WEEK_COUNT = 304;
-      const BASE_WEEK_VIEWS = 236;
+      const BASE_TOTAL_VIEWS = 893;
 
       const now = new Date();
       const todayDateStr = now.toLocaleDateString('en-CA');
+      const last7Keys = getLast7DateKeys(now);
+      const validKeysSet = new Set(last7Keys);
 
       try {
+        const savedDate = localStorage.getItem("uk_visit_day_date");
         let total = Number(localStorage.getItem("uk_visit_total_count") || String(BASE_TOTAL_VIEWS));
         if (isNaN(total) || total < BASE_TOTAL_VIEWS) total = BASE_TOTAL_VIEWS;
 
-        let today = Number(localStorage.getItem("uk_visit_day_count") || String(BASE_TODAY_VIEWS));
-        if (isNaN(today) || today < 1) today = BASE_TODAY_VIEWS;
+        let dailyCounts = {};
+        try {
+          const rawDaily = JSON.parse(localStorage.getItem("uk_visit_daily_counts") || "{}");
+          mergeDailyCounts(dailyCounts, rawDaily, validKeysSet);
+        } catch (_) {}
 
-        let week = Number(localStorage.getItem("uk_visit_week_count") || String(BASE_WEEK_VIEWS));
-        if (isNaN(week) || week < BASE_WEEK_VIEWS) week = BASE_WEEK_VIEWS;
+        if (savedDate === todayDateStr) {
+          const storedToday = Number(localStorage.getItem("uk_visit_day_count") || "0");
+          if (!isNaN(storedToday) && storedToday >= 0 && localStorage.getItem("uk_stats_v2") === "1") {
+            if (storedToday > (dailyCounts[todayDateStr] || 0)) dailyCounts[todayDateStr] = storedToday;
+          }
+        }
 
         // 1. Synchronize from Cloud Store (Works across all devices, localhost, GitHub & mobile)
         try {
-          const cloudRes = await fetch(CLOUD_STATS_URL, { cache: "no-store" });
+          const cloudRes = await fetch(CLOUD_STATS_URL + "?_t=" + Date.now(), { cache: "no-store" });
           if (cloudRes.ok) {
             const cloudJson = await cloudRes.json();
             const cd = cloudJson && cloudJson.data;
             if (cd) {
               if (typeof cd.totalViews === 'number' && cd.totalViews > total) total = cd.totalViews;
-              if (typeof cd.todayViews === 'number' && cd.todayViews > today && cd.date === todayDateStr) today = cd.todayViews;
-              if (typeof cd.weekViews === 'number' && cd.weekViews > week) week = cd.weekViews;
+              if (cd.statsVersion === 2) {
+                mergeDailyCounts(dailyCounts, cd.dailyCounts, validKeysSet);
+                if (cd.date === todayDateStr && typeof cd.todayViews === 'number' && cd.todayViews > (dailyCounts[todayDateStr] || 0)) {
+                  dailyCounts[todayDateStr] = cd.todayViews;
+                }
+              }
             }
           }
         } catch (_) {}
 
-        // 2. Synchronize from visitor_stats.json (Fallback file)
-        try {
-          const statsRes = await fetch('../visitor_stats.json?_t=' + Date.now(), { cache: "no-store" });
-          if (statsRes.ok) {
-            const fileData = await statsRes.json();
-            if (fileData) {
-              if (typeof fileData.totalViews === 'number' && fileData.totalViews > total) total = fileData.totalViews;
-              if (typeof fileData.todayViews === 'number' && fileData.todayViews > today && fileData.date === todayDateStr) today = fileData.todayViews;
-              if (typeof fileData.weekViews === 'number' && fileData.weekViews > week) week = fileData.weekViews;
-            }
-          }
-        } catch (_) {}
-
-        // 3. Synchronize with Supabase portfolio_content visitor_stats
+        // 2. Synchronize with Supabase portfolio_content visitor_stats
         if (client) {
           try {
             const { data: contentData, error: contentErr } = await client
@@ -5062,55 +5095,58 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
             if (!contentErr && contentData?.content) {
               const sc = contentData.content;
               if (typeof sc.totalViews === 'number' && sc.totalViews > total) total = sc.totalViews;
-              if (typeof sc.todayViews === 'number' && sc.todayViews > today && sc.date === todayDateStr) today = sc.todayViews;
-              if (typeof sc.weekViews === 'number' && sc.weekViews > week) week = sc.weekViews;
+              if (sc.statsVersion === 2) {
+                mergeDailyCounts(dailyCounts, sc.dailyCounts, validKeysSet);
+                if (sc.date === todayDateStr && typeof sc.todayViews === 'number' && sc.todayViews > (dailyCounts[todayDateStr] || 0)) {
+                  dailyCounts[todayDateStr] = sc.todayViews;
+                }
+              }
             }
 
             // Sync with site_views count if available
             const { count: rawTotal, error: errTotal } = await client.from("site_views").select("*", { count: "exact", head: true });
             if (!errTotal && typeof rawTotal === "number" && rawTotal > 0) {
-              const compTotal = BASE_TOTAL_VIEWS + Math.max(0, rawTotal - BASE_TOTAL_COUNT);
+              const compTotal = 756 + Math.max(0, rawTotal - BASE_TOTAL_COUNT);
               if (compTotal > total) total = compTotal;
             }
+          } catch (err) {}
+        }
 
-            // Exact Today's Page Views count from site_views
-            const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0).toISOString();
-            const { count: rawToday, error: errToday } = await client.from("site_views").select("*", { count: "exact", head: true }).gte("viewed_at", todayStart);
-            if (!errToday && typeof rawToday === "number" && rawToday > 0) {
-              const compToday = (todayDateStr === "2026-10-26") ? BASE_TODAY_VIEWS + Math.max(0, rawToday - BASE_TODAY_COUNT) : rawToday;
-              if (compToday > today) today = compToday;
-            }
+        const today = Number(dailyCounts[todayDateStr] || 0);
+        let week = last7Keys.reduce((sum, k) => sum + (Number(dailyCounts[k]) || 0), 0);
+        if (week < today) week = today;
+        if (total < week) total = week;
 
-            const sevenDaysAgo = new Date(new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0).getTime() - 6 * 24 * 60 * 60 * 1000).toISOString();
-            const { count: rawWeek, error: errWeek } = await client.from("site_views").select("*", { count: "exact", head: true }).gte("viewed_at", sevenDaysAgo);
-            if (!errWeek && typeof rawWeek === "number" && rawWeek > 0) {
-              const compWeek = (todayDateStr === "2026-10-26") ? BASE_WEEK_VIEWS + Math.max(0, rawWeek - BASE_WEEK_COUNT) : Math.max(today, rawWeek);
-              if (compWeek > week) week = compWeek;
-            }
-
-            // Auto-sync portfolio_content visitor_stats
-            try {
+        // Auto-sync portfolio_content visitor_stats if authenticated
+        if (client) {
+          try {
+            const hasSess = await ensureSupabaseSession();
+            if (hasSess) {
               await client.from("portfolio_content").upsert({
                 section: "visitor_stats",
                 content: {
+                  statsVersion: 2,
                   totalViews: total,
                   todayViews: today,
                   weekViews: week,
+                  dailyCounts: dailyCounts,
                   date: todayDateStr,
                   status: 'active',
                   updated_at: new Date().toISOString()
                 },
                 updated_at: new Date().toISOString()
               }, { onConflict: "section" });
-            } catch (_) {}
-          } catch (err) {}
+            }
+          } catch (_) {}
         }
 
         // Save back to local storage
         try {
+          localStorage.setItem("uk_stats_v2", "1");
           localStorage.setItem("uk_visit_total_count", String(total));
           localStorage.setItem("uk_visit_day_count", String(today));
           localStorage.setItem("uk_visit_week_count", String(week));
+          localStorage.setItem("uk_visit_daily_counts", JSON.stringify(dailyCounts));
           localStorage.setItem("uk_visit_day_date", todayDateStr);
         } catch (_) {}
 
@@ -5119,9 +5155,9 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
         if (el("todayViews")) el("todayViews").textContent = today.toLocaleString("en-IN");
         if (el("weekViews")) el("weekViews").textContent = week.toLocaleString("en-IN");
       } catch (_) {
-        const fbTotal = Number(localStorage.getItem("uk_visit_total_count") || "756");
-        const fbToday = Number(localStorage.getItem("uk_visit_day_count") || "60");
-        const fbWeek = Number(localStorage.getItem("uk_visit_week_count") || "236");
+        const fbTotal = Number(localStorage.getItem("uk_visit_total_count") || "893");
+        const fbToday = localStorage.getItem("uk_visit_day_date") === todayDateStr ? Number(localStorage.getItem("uk_visit_day_count") || "0") : 0;
+        const fbWeek = Number(localStorage.getItem("uk_visit_week_count") || String(fbToday));
         if (el("totalViews")) el("totalViews").textContent = fbTotal.toLocaleString("en-IN");
         if (el("todayViews")) el("todayViews").textContent = fbToday.toLocaleString("en-IN");
         if (el("weekViews")) el("weekViews").textContent = fbWeek.toLocaleString("en-IN");
@@ -5464,12 +5500,15 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       } else if (currentSection === "site_settings") {
 
         const d = currentContent || {};
+        const slideList = (Array.isArray(d.heroSlides) && d.heroSlides.length)
+          ? d.heroSlides.filter(Boolean)
+          : (Array.isArray(defaults.site_settings.heroSlides) ? defaults.site_settings.heroSlides.slice() : []);
 
         host.innerHTML = `<div class="record-card">
 
           <div class="record-head">
 
-            <span class="record-badge">⚙️ Global Branding & Theme</span>
+            <span class="record-badge">⚙️ Global Branding &amp; Theme</span>
 
           </div>
 
@@ -5483,13 +5522,67 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
           ${textareaField("Hero Description", "heroDescription", d.heroDescription || "")}
 
-          ${field("Total Synchronized Portfolio Visitors Count (Same across Android, Laptop, Local & GitHub)", "totalViews", d.totalViews || "248", "number")}
+          ${field("Total Synchronized Portfolio Visitors Count (Same across Android, Laptop, Local & GitHub)", "totalViews", d.totalViews || "893", "number")}
 
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
 
             ${field("Primary Academic Blue (Hex)", "primaryColor", d.primaryColor || "#003399")}
 
             ${field("Accent Orange Color (Hex)", "accentColor", d.accentColor || "#FF9900")}
+
+          </div>
+
+        </div>
+
+        <div class="record-card">
+
+          <div class="record-head">
+
+            <span class="record-badge">🖼️ Hero Background Photo Slideshow (${slideList.length} Photos)</span>
+
+            <div class="record-actions">
+
+              <button type="button" class="btn btn-secondary" onclick="resetHeroSlides()">↺ Reset Default Photos</button>
+
+            </div>
+
+          </div>
+
+          <p class="help" style="margin-bottom:12px">Upload, reorder, or remove the background slideshow photos displayed in the Home Hero banner. Uploaded photos save in Supabase Cloud Storage and sync automatically across Localhost, GitHub Pages, Mobile &amp; Laptop after clicking <strong>Save Changes</strong>.</p>
+
+          <div class="gallery-preview-grid" id="heroSlidesPreviewGrid">
+
+            ${slideList.map((url, idx) => `
+
+              <div class="gallery-preview-card" style="position:relative">
+
+                <img src="${escapeHtml(resolveAdminPreviewSrc(url))}" alt="Slide ${idx + 1}" onerror="this.style.opacity='0.3'">
+
+                <span style="position:absolute;left:6px;top:6px;background:rgba(15,23,42,0.82);color:#fff;font-size:10px;font-weight:800;padding:2px 6px;border-radius:6px">#${idx + 1}</span>
+
+                <div style="position:absolute;left:6px;bottom:6px;display:flex;gap:4px">
+
+                  ${idx > 0 ? `<button type="button" onclick="moveHeroSlide(${idx}, -1)" title="Move Left" style="background:rgba(0,51,153,0.9);color:#fff;border:none;border-radius:6px;padding:2px 7px;font-size:11px;cursor:pointer">◀</button>` : ''}
+
+                  ${idx < slideList.length - 1 ? `<button type="button" onclick="moveHeroSlide(${idx}, 1)" title="Move Right" style="background:rgba(0,51,153,0.9);color:#fff;border:none;border-radius:6px;padding:2px 7px;font-size:11px;cursor:pointer">▶</button>` : ''}
+
+                </div>
+
+                <button type="button" class="remove-photo-btn" onclick="removeHeroSlide(${idx})" title="Remove slide">✕</button>
+
+              </div>
+
+            `).join('')}
+
+          </div>
+
+          ${textareaField("Hero Slideshow Photo URLs (one URL per line — Slide #1 appears first)", "heroSlides", slideList.join("\n"))}
+
+          <div class="upload-box" style="margin-top:10px">
+
+            <input data-upload="heroSlideImage" type="file" accept="image/*" multiple>
+
+            <span class="help">📁 Choose 1 or multiple background photos from Mobile/Laptop to upload to Cloud Storage</span>
 
           </div>
 
@@ -5767,6 +5860,34 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
     };
 
+    window.removeHeroSlide = function(idx) {
+      currentContent = collectForm();
+      const slides = Array.isArray(currentContent.heroSlides) ? currentContent.heroSlides.slice() : [];
+      slides.splice(idx, 1);
+      currentContent.heroSlides = slides;
+      renderForm();
+      notice(el("editorNotice"), "Slide removed. Click 'Save Changes' to publish to the website.", "info");
+    };
+
+    window.moveHeroSlide = function(idx, dir) {
+      currentContent = collectForm();
+      const slides = Array.isArray(currentContent.heroSlides) ? currentContent.heroSlides.slice() : [];
+      const newIdx = idx + dir;
+      if (newIdx < 0 || newIdx >= slides.length) return;
+      const item = slides.splice(idx, 1)[0];
+      slides.splice(newIdx, 0, item);
+      currentContent.heroSlides = slides;
+      renderForm();
+      notice(el("editorNotice"), "Slideshow order updated. Click 'Save Changes' to save.", "info");
+    };
+
+    window.resetHeroSlides = function() {
+      currentContent = collectForm();
+      currentContent.heroSlides = defaults.site_settings.heroSlides.slice();
+      renderForm();
+      notice(el("editorNotice"), "Default 7 slideshow photos restored. Click 'Save Changes' to apply.", "info");
+    };
+
 
 
     // Shared Cloud Storage Uploader (compresses large mobile/desktop photos & uploads to Supabase Storage)
@@ -5818,15 +5939,46 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
     // File / Photo Upload for Section Editor
     async function uploadSelectedFile(input) {
-      const file = input.files && input.files[0];
-      if (!file) return;
+      const files = Array.from(input.files || []);
+      if (!files.length) return;
 
       const key = input.dataset.upload;
       const card = input.closest(".record-card") || input.parentElement;
       input.disabled = true;
-      notice(el("editorNotice"), "Uploading file to Cloud Storage…", "info");
+      notice(el("editorNotice"), files.length > 1 ? `Uploading ${files.length} photos to Cloud Storage…` : "Uploading file to Cloud Storage…", "info");
 
       try {
+        if (currentSection === "site_settings" && key === "heroSlideImage") {
+          const uploadedUrls = [];
+          let cloudCount = 0;
+          let lastErr = "";
+          for (const f of files) {
+            const { publicUrl, fallbackDataUrl, storageError } = await uploadFileToCloudStorage(f);
+            const finalUrl = publicUrl || fallbackDataUrl;
+            if (publicUrl) cloudCount++;
+            else if (storageError) lastErr = storageError;
+            if (finalUrl) uploadedUrls.push(finalUrl);
+          }
+          if (!uploadedUrls.length) throw new Error(lastErr || "Could not process selected photo(s).");
+
+          const slideTextarea = card.querySelector('[data-key="heroSlides"]');
+          if (slideTextarea) {
+            const values = slideTextarea.value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+            values.push(...uploadedUrls);
+            slideTextarea.value = values.join("\n");
+          }
+          currentContent = collectForm();
+          renderForm();
+
+          if (cloudCount === uploadedUrls.length) {
+            notice(el("editorNotice"), `✓ Uploaded ${cloudCount} slideshow photo(s) to Cloud Storage! Now click 'Save Changes to Database' to update the website everywhere.`, "success");
+          } else {
+            notice(el("editorNotice"), `⚠️ Uploaded ${cloudCount}/${uploadedUrls.length} to Cloud Storage (${lastErr || "not signed in"}). Sign in with Supabase Auth so photos sync across Localhost, GitHub Pages & Mobile.`, "warning");
+          }
+          return;
+        }
+
+        const file = files[0];
         const { publicUrl, fallbackDataUrl, storageError } = await uploadFileToCloudStorage(file);
         const finalUrl = publicUrl || fallbackDataUrl;
         if (!finalUrl) throw new Error(storageError || "Could not process file.");
@@ -5944,6 +6096,12 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
             }
 
             loadedFromDb = true;
+            try {
+              localStorage.setItem("uk_portfolio_content_" + currentSection, JSON.stringify(currentContent));
+              let allStore = JSON.parse(localStorage.getItem("uk_portfolio_content_all") || "{}");
+              allStore[currentSection] = currentContent;
+              localStorage.setItem("uk_portfolio_content_all", JSON.stringify(allStore));
+            } catch (_) {}
 
           }
 
@@ -6024,6 +6182,12 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
         const d = {};
 
         el("formEditor").querySelectorAll("[data-key]").forEach(i => d[i.dataset.key] = i.value.trim());
+
+        if (currentSection === "site_settings") {
+
+          d.heroSlides = (d.heroSlides || "").split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+
+        }
 
         return d;
 
@@ -6107,16 +6271,24 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
             // Push custom views to Cloud Store (instant sync across mobile, laptop & all browsers)
             try {
+              const curDate = new Date().toLocaleDateString('en-CA');
+              const curToday = localStorage.getItem("uk_visit_day_date") === curDate ? Number(localStorage.getItem("uk_visit_day_count") || "0") : 0;
+              let curDaily = {};
+              try { curDaily = JSON.parse(localStorage.getItem("uk_visit_daily_counts") || "{}"); } catch (_) {}
+              if (curToday > 0) curDaily[curDate] = curToday;
+              const curWeek = Math.max(curToday, Number(localStorage.getItem("uk_visit_week_count") || String(curToday)));
               fetch("https://api.restful-api.dev/objects/ff808181a09d98f701a1c8e29e41043e", {
                 method: "PUT",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                   name: "umang_portfolio_visitor_stats",
                   data: {
+                    statsVersion: 2,
                     totalViews: customViews,
-                    todayViews: Number(localStorage.getItem("uk_visit_day_count") || "60"),
-                    weekViews: Number(localStorage.getItem("uk_visit_week_count") || "236"),
-                    date: new Date().toLocaleDateString('en-CA'),
+                    todayViews: curToday,
+                    weekViews: curWeek,
+                    dailyCounts: curDaily,
+                    date: curDate,
                     updatedAt: new Date().toISOString()
                   }
                 })
@@ -6125,15 +6297,28 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
             if (client) {
               try {
-                await client.from("portfolio_content").upsert({
-                  section: "visitor_stats",
-                  content: {
-                    totalViews: customViews,
-                    status: 'active',
+                const hasSess = await ensureSupabaseSession();
+                if (hasSess) {
+                  const curDate = new Date().toLocaleDateString('en-CA');
+                  const curToday = localStorage.getItem("uk_visit_day_date") === curDate ? Number(localStorage.getItem("uk_visit_day_count") || "0") : 0;
+                  let curDaily = {};
+                  try { curDaily = JSON.parse(localStorage.getItem("uk_visit_daily_counts") || "{}"); } catch (_) {}
+                  const curWeek = Math.max(curToday, Number(localStorage.getItem("uk_visit_week_count") || String(curToday)));
+                  await client.from("portfolio_content").upsert({
+                    section: "visitor_stats",
+                    content: {
+                      statsVersion: 2,
+                      totalViews: customViews,
+                      todayViews: curToday,
+                      weekViews: curWeek,
+                      dailyCounts: curDaily,
+                      date: curDate,
+                      status: 'active',
+                      updated_at: new Date().toISOString()
+                    },
                     updated_at: new Date().toISOString()
-                  },
-                  updated_at: new Date().toISOString()
-                }, { onConflict: "section" });
+                  }, { onConflict: "section" });
+                }
               } catch (_) {}
             }
           }
@@ -8721,18 +8906,23 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       } catch (_) {}
     }
 
-    // Realtime Supabase Subscription on portfolio_content (Instantly syncs visitor_stats across devices)
-    try {
-      if (client) {
+    function initDashboardRealtime() {
+      try {
+        if (!client) return;
         client.channel('portfolio_content_realtime_dashboard')
           .on('postgres_changes', { event: '*', schema: 'public', table: 'portfolio_content' }, (payload) => {
-            if (payload && payload.new && payload.new.section === 'visitor_stats') {
+            const sec = payload?.new?.section;
+            if (sec === 'visitor_stats') {
               refreshVisitorStats();
+            } else if (sec === 'maintenance_mode' && payload?.new?.content && typeof window.renderMaintenanceUI === 'function') {
+              window.renderMaintenanceUI(payload.new.content);
+            } else if (sec && !el("editorPage").classList.contains("hidden") && sec === currentSection) {
+              notice(el("editorNotice"), "🔄 New update detected in Cloud Database from another device. Click '↻ Reload Data' to view.", "info");
             }
           })
           .subscribe();
-      }
-    } catch (_) {}
+      } catch (_) {}
+    }
 
     // Auto-refresh when tab is focused or brought to foreground (Mobile & Desktop)
 
@@ -8774,6 +8964,7 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
     verifyAdmin().then(() => {
 
+      initDashboardRealtime();
       // Dashboard reads current metrics without auto-increment polling
 
       refreshVisitorStats();

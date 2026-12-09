@@ -1626,8 +1626,19 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       clearMsg();
     });
 
-    function showMsg(text, type = "error") {
+    function showMsg(text, type = "error", showAuthHelpLink = false) {
       statusMessage.textContent = text;
+      if (showAuthHelpLink) {
+        const br = document.createElement("br");
+        const link = document.createElement("a");
+        link.href = "https://supabase.com/dashboard/project/rxbggmwzgbshmpjareav/auth/users";
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.textContent = "Open Supabase Authentication -> Users ↗";
+        link.style.cssText = "display:inline-block;margin-top:6px;color:#003399;font-weight:700;text-decoration:underline;";
+        statusMessage.appendChild(br);
+        statusMessage.appendChild(link);
+      }
       statusMessage.className = "status-msg show " + type;
     }
 
@@ -1729,7 +1740,8 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
         }, 450);
       } catch (err) {
         console.warn("Supabase auth error:", err);
-        showMsg("❌ " + (err.message || "Authentication failed."));
+        const msg = err.message || "Authentication failed.";
+        showMsg("❌ " + msg, "error", /supabase|password|credentials/i.test(msg));
         loginSubmitBtn.disabled = false;
         loginBtnText.textContent = "Sign In to Dashboard";
       }
