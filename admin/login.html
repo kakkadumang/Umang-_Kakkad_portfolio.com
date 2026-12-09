@@ -72,19 +72,21 @@
     }
 
     .brand-avatar {
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      background: var(--blue);
-      border: 2.5px solid var(--orange);
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #060D1A, #0F4C81);
+      border: 2px solid var(--orange);
       color: #fff;
       display: grid;
       place-items: center;
+      padding: 4px;
+      overflow: hidden;
       font-family: 'Space Grotesk', sans-serif;
       font-weight: 700;
       font-size: 15px;
       letter-spacing: -0.5px;
-      box-shadow: 0 4px 14px rgba(0, 51, 153, 0.22);
+      box-shadow: 0 6px 16px rgba(7, 37, 102, 0.24);
       transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
 
@@ -1340,7 +1342,7 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
   <!-- TOP BAR -->
   <header class="topbar">
     <a href="../index.html" class="brand-link" title="Return to public portfolio website">
-      <div class="brand-avatar">UK</div>
+      <div class="brand-avatar"><img src="../assets/icons/icon.svg" alt="UK Monogram Logo" style="width:100%;height:100%;object-fit:contain"></div>
       <div class="brand-info">
         <h1>Umang Kakkad</h1>
         <span>Official Academic &amp; Developer Portfolio</span>

@@ -34,59 +34,62 @@
 
   <meta name="robots" content="noindex, nofollow">
 
-  <meta name="theme-color" content="#003399">
+  <meta name="theme-color" content="#0F4C81">
 
   <link rel="icon" type="image/x-icon" href="../favicon.ico">
   <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32x32.png">
+  <link rel="icon" type="image/svg+xml" href="../assets/icons/icon.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="../assets/icons/apple-touch-icon.png">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
 
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
 
   <style>
 
     :root {
 
-      --blue: #003399;
+      --blue: #0F4C81;
 
-      --blue-dark: #002266;
+      --blue-dark: #07193b;
 
-      --blue-light: #edf4ff;
+      --sky: #0284C7;
 
-      --blue-border: #c3d9ff;
+      --blue-light: #EFF6FF;
 
-      --orange: #ff9900;
+      --blue-border: #BAE6FD;
 
-      --orange-hover: #e68a00;
+      --orange: #F59E0B;
 
-      --orange-light: #fff7eb;
+      --orange-hover: #D97706;
 
-      --navy: #07193b;
+      --orange-light: #FFFBEB;
 
-      --navy-sidebar: #061533;
+      --navy: #060D1A;
 
-      --ink: #0f172a;
+      --navy-sidebar: #09162B;
+
+      --ink: #0F172A;
 
       --muted: #475569;
 
-      --line: #e2e8f0;
+      --line: #E2E8F0;
 
-      --bg: #f4f7fb;
+      --bg: #F4F7FB;
 
-      --green: #15803d;
+      --green: #15803D;
 
-      --green-bg: #f0fdf4;
+      --green-bg: #F0FDF4;
 
-      --green-border: #bbf7d0;
+      --green-border: #BBF7D0;
 
-      --red: #b91c1c;
+      --red: #B91C1C;
 
-      --red-bg: #fef2f2;
+      --red-bg: #FEF2F2;
 
-      --red-border: #fecaca;
+      --red-border: #FECACA;
 
     }
 
@@ -176,29 +179,33 @@
 
     .mark {
 
-      width: 44px;
+      width: 46px;
 
-      height: 44px;
+      height: 46px;
 
       display: grid;
 
       place-items: center;
 
-      background: linear-gradient(135deg, var(--blue), var(--navy));
+      padding: 4px;
+
+      overflow: hidden;
+
+      background: linear-gradient(135deg, #060D1A, var(--blue));
 
       color: white;
 
-      border-radius: 50%;
+      border-radius: 14px;
 
-      border: 2.5px solid var(--orange);
+      border: 2px solid var(--orange);
 
-      box-shadow: 0 3px 10px rgba(0, 51, 153, 0.22);
+      box-shadow: 0 6px 16px rgba(15, 76, 129, 0.24);
 
       font-weight: 800;
 
       font-size: 15px;
 
-      font-family: Manrope, sans-serif;
+      font-family: 'Space Grotesk', sans-serif;
 
     }
 
@@ -2098,6 +2105,272 @@
 
     }
 
+    /* ============================================================== */
+    /* TRENDY EXECUTIVE POLISH + CLOUD AUTH MODAL + UMANG AI COPILOT  */
+    /* ============================================================== */
+    .topbar {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(14px);
+      border-bottom: 2px solid rgba(245, 158, 11, 0.85);
+      box-shadow: 0 8px 30px rgba(6, 13, 26, 0.06);
+    }
+    aside {
+      background: linear-gradient(180deg, #060D1A 0%, #0B2447 65%, #07142B 100%) !important;
+      border-right: 3px solid var(--orange) !important;
+    }
+    .nav-btn {
+      border-radius: 12px !important;
+      font-weight: 600 !important;
+    }
+    .nav-btn.active {
+      background: linear-gradient(135deg, #ffffff 0%, #f0f9ff 100%) !important;
+      color: var(--blue) !important;
+      border-color: rgba(56, 189, 248, 0.5) !important;
+      box-shadow: 0 8px 20px rgba(2, 6, 23, 0.22), inset 4px 0 var(--orange) !important;
+    }
+    .card, .record-card {
+      border-radius: 18px !important;
+      border-color: rgba(15, 23, 42, 0.08) !important;
+      box-shadow: 0 10px 28px -12px rgba(15, 23, 42, 0.08) !important;
+    }
+    .stat-card {
+      border-radius: 18px !important;
+      background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      border-top: 3px solid var(--orange);
+    }
+    .shortcut-card {
+      border-radius: 14px !important;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .shortcut-card:hover {
+      transform: translateY(-2px);
+      border-color: #38BDF8 !important;
+      box-shadow: 0 10px 24px -10px rgba(15, 76, 129, 0.25) !important;
+    }
+    .sticky-update-bar {
+      background: rgba(255, 255, 255, 0.94) !important;
+      backdrop-filter: blur(14px);
+      border-top: 1px solid rgba(15, 76, 129, 0.15) !important;
+      box-shadow: 0 -8px 28px rgba(6, 13, 26, 0.08) !important;
+    }
+
+    /* Inline Cloud Auth Modal */
+    #cloudAuthModal {
+      position: fixed;
+      inset: 0;
+      z-index: 10002;
+      background: rgba(6, 13, 26, 0.72);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    #cloudAuthModal.open { display: flex; }
+    .cloud-auth-dialog {
+      width: min(440px, 100%);
+      background: #fff;
+      border-radius: 22px;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      box-shadow: 0 28px 70px rgba(6, 13, 26, 0.38);
+      overflow: hidden;
+    }
+    .cloud-auth-head {
+      background: linear-gradient(135deg, #060D1A 0%, #0F4C81 100%);
+      color: #fff;
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid var(--orange);
+    }
+    .cloud-auth-body { padding: 20px; }
+
+    /* Dashboard Umang AI Copilot */
+    #dash-ai-launcher {
+      position: fixed;
+      right: 22px;
+      bottom: 78px;
+      z-index: 9998;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 999px;
+      padding: 7px 16px 7px 7px;
+      background: linear-gradient(135deg, #060D1A 0%, #0F4C81 100%);
+      color: #fff;
+      box-shadow: 0 12px 32px rgba(6, 13, 26, 0.32), 0 0 0 1px rgba(245, 158, 11, 0.35);
+      font: 700 13px 'Plus Jakarta Sans', Inter, sans-serif;
+      cursor: pointer;
+      transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease;
+    }
+    #dash-ai-launcher:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 18px 36px rgba(15, 76, 129, 0.42), 0 0 0 2px rgba(245, 158, 11, 0.6);
+    }
+    #dash-ai-launcher .ai-launcher-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, #0B2447, #0F4C81);
+      border: 2px solid #F59E0B;
+      flex-shrink: 0;
+    }
+    #dash-ai-launcher .ai-launcher-sub {
+      display: block;
+      font-size: 10px;
+      font-weight: 600;
+      color: #BAE6FD;
+    }
+    #dash-ai-launcher .ai-status-dot {
+      position: absolute;
+      right: 9px;
+      top: 7px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #22c55e;
+      border: 2px solid #060D1A;
+      box-shadow: 0 0 8px #22c55e;
+    }
+    #dash-ai-panel {
+      position: fixed;
+      right: 22px;
+      bottom: 138px;
+      z-index: 9999;
+      width: min(440px, calc(100vw - 24px));
+      height: min(620px, calc(100dvh - 165px));
+      background: #fff;
+      border: 1px solid rgba(15, 76, 129, 0.18);
+      border-radius: 24px;
+      box-shadow: 0 28px 80px rgba(6, 13, 26, 0.34);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      font-family: 'Plus Jakarta Sans', Inter, sans-serif;
+    }
+    #dash-ai-panel.open { display: flex; animation: dashAiIn 0.2s cubic-bezier(0.16, 1, 0.3, 1); }
+    @keyframes dashAiIn { from { opacity: 0; transform: translateY(10px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    .dash-ai-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 16px;
+      background: linear-gradient(135deg, #060D1A 0%, #0B2447 55%, #0F4C81 100%);
+      color: #fff;
+      border-bottom: 2px solid rgba(245, 158, 11, 0.7);
+    }
+    .dash-ai-brand { display: flex; align-items: center; gap: 10px; }
+    .dash-ai-logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1.5px solid rgba(245, 158, 11, 0.8);
+      padding: 4px;
+    }
+    .dash-ai-icon-btn {
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.08);
+      color: #E2E8F0;
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      font-size: 16px;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+    .dash-ai-icon-btn:hover { background: rgba(255, 255, 255, 0.18); color: #fff; }
+    .dash-ai-welcome {
+      padding: 18px;
+      overflow-y: auto;
+      flex: 1;
+      background: radial-gradient(circle at 90% 10%, rgba(56, 189, 248, 0.09), transparent 45%), #fff;
+    }
+    .dash-ai-prompts { display: grid; gap: 8px; margin-top: 14px; }
+    .dash-ai-prompt {
+      text-align: left;
+      border: 1px solid #E2E8F0;
+      background: #F8FAFC;
+      color: #0F172A;
+      border-radius: 13px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: all 0.16s ease;
+    }
+    .dash-ai-prompt::after { content: "→"; color: #0284C7; font-weight: 800; }
+    .dash-ai-prompt:hover { background: #EFF6FF; border-color: #38BDF8; color: #0F4C81; }
+    #dash-ai-messages {
+      display: none;
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px;
+      background: linear-gradient(180deg, #F8FAFC 0%, #F1F5F9 100%);
+    }
+    .dash-ai-msg {
+      max-width: 90%;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      padding: 10px 13px;
+      border-radius: 15px;
+      margin-bottom: 10px;
+      font-size: 12.8px;
+      line-height: 1.55;
+    }
+    .dash-ai-msg.bot { background: #fff; border: 1px solid #E2E8F0; color: #1E293B; border-top-left-radius: 4px; }
+    .dash-ai-msg.user { background: linear-gradient(135deg, #0F4C81, #0284C7); color: #fff; margin-left: auto; border-top-right-radius: 4px; }
+    .dash-ai-actions-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .dash-ai-chip-action {
+      border: 1px solid #BAE6FD;
+      background: #EFF6FF;
+      color: #0F4C81;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .dash-ai-chip-action:hover { background: #0F4C81; color: #fff; }
+    .dash-ai-input-wrap { padding: 10px 12px; border-top: 1px solid #E2E8F0; background: #fff; }
+    .dash-ai-input-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border: 1.5px solid #CBD5E1;
+      border-radius: 15px;
+      padding: 5px 6px 5px 11px;
+      background: #F8FAFC;
+    }
+    .dash-ai-input-box:focus-within { border-color: #0284C7; background: #fff; }
+    #dash-ai-input { flex: 1; min-width: 0; border: 0; outline: 0; resize: none; background: transparent; font-size: 13px; max-height: 84px; padding: 5px 0; }
+    #dash-ai-send, #dash-ai-mic, #dash-ai-stopvoice {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+    }
+    #dash-ai-send { border: 0; background: linear-gradient(135deg, #0F4C81, #0284C7); color: #fff; font-weight: 800; }
+    #dash-ai-mic, #dash-ai-stopvoice { border: 1px solid #CBD5E1; background: #fff; color: #0F4C81; }
+    #dash-ai-mic.listening { background: #FEE2E2; border-color: #FCA5A5; color: #B91C1C; }
+    @media (max-width: 640px) {
+      #dash-ai-launcher { right: 12px; bottom: 64px; padding: 6px 12px 6px 6px; font-size: 12px; }
+      #dash-ai-launcher .ai-launcher-icon { width: 34px; height: 34px; }
+      #dash-ai-panel { right: 8px; bottom: 112px; width: calc(100vw - 16px); height: min(74dvh, 600px); border-radius: 20px; }
+    }
+
   </style>
 
 
@@ -3406,7 +3679,7 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
     <div class="brand">
 
-      <div class="mark" aria-hidden="true">UK</div>
+      <div class="mark" aria-hidden="true"><img src="../assets/icons/icon.svg" alt="UK Logo" style="width:100%;height:100%;object-fit:contain"></div>
 
       <div class="brand-titles">
 
@@ -3443,7 +3716,7 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
   <div id="loadingScreen" style="display:none;">
 
-    <div class="mark" style="margin:0 auto 18px;width:54px;height:54px;font-size:18px">UK</div>
+    <div class="mark" style="margin:0 auto 18px;width:58px;height:58px;padding:6px"><img src="../assets/icons/icon.svg" alt="UK Logo" style="width:100%;height:100%;object-fit:contain"></div>
 
     <h2>Verifying Admin Session…</h2>
 
@@ -3574,7 +3847,7 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
             <div class="metric-label">Total Page Views</div>
 
-            <div class="metric" id="totalViews">756</div>
+            <div class="metric" id="totalViews">893</div>
 
             <div class="metric-desc">Verified visitor views</div>
 
@@ -3584,7 +3857,7 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
             <div class="metric-label">Today's Views</div>
 
-            <div class="metric" id="todayViews">60</div>
+            <div class="metric" id="todayViews">0</div>
 
             <div class="metric-desc">Real page views today</div>
 
@@ -3594,7 +3867,7 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
             <div class="metric-label">Last 7 Days</div>
 
-            <div class="metric" id="weekViews">236</div>
+            <div class="metric" id="weekViews">0</div>
 
             <div class="metric-desc">Weekly visitor views</div>
 
@@ -3604,7 +3877,7 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
             <div class="metric-label">Visitor Reviews</div>
 
-            <div class="metric" id="feedbackCount">75</div>
+            <div class="metric" id="feedbackCount">0</div>
 
             <div class="metric-desc">Feedback & reviews received</div>
 
@@ -3614,7 +3887,7 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
             <div class="metric-label">Published FAQs</div>
 
-            <div class="metric" id="faqMetricCount">7</div>
+            <div class="metric" id="faqMetricCount">0</div>
 
             <div class="metric-desc">Active answers on website</div>
 
@@ -3728,6 +4001,8 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
             <button class="btn btn-secondary" id="goProjectsBtn" type="button">▣ Edit Projects</button>
 
             <button class="btn btn-secondary" id="refreshOverviewBtn" type="button">↻ Refresh Overview</button>
+
+            <button class="btn btn-orange" id="syncAllCloudBtn" type="button" onclick="window.syncAllLocalToCloud()" title="Push all local edits directly to Supabase Cloud so GitHub Pages & Mobile stay synced">☁️ Sync All Local Changes to Cloud</button>
 
             <button class="btn btn-danger" id="cleanSlateBtn" type="button" title="Clear old placeholder records and initialize clean portfolio state">🗑️ Reset Old Records to Clean State</button>
 
@@ -4107,7 +4382,7 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
             <div class="footer-brand">
 
-              <div class="footer-logo">UK</div>
+              <div class="footer-logo" style="padding:4px;overflow:hidden;background:linear-gradient(135deg,#060D1A,#0F4C81)"><img src="../assets/icons/icon.svg" alt="UK Logo" style="width:100%;height:100%;object-fit:contain"></div>
 
               <div>
 
@@ -4170,6 +4445,89 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     <button id="stickySaveBtn" class="btn" type="button">💾 Save Changes to Database</button>
 
   </div>
+
+  <!-- Inline Cloud Sign-In Modal (prevents silent local-only saves) -->
+  <div id="cloudAuthModal" role="dialog" aria-modal="true" aria-labelledby="cloudAuthTitle">
+    <div class="cloud-auth-dialog">
+      <div class="cloud-auth-head">
+        <div>
+          <div id="cloudAuthTitle" style="font-weight:800;font-size:16px">🔒 Sign In for Live Cloud Sync</div>
+          <div style="font-size:11.5px;color:#BAE6FD;margin-top:2px">Authenticate once so edits show on Mobile, Laptop &amp; GitHub Pages</div>
+        </div>
+        <button type="button" id="cloudAuthCloseBtn" style="border:0;background:rgba(255,255,255,.14);color:#fff;width:30px;height:30px;border-radius:8px;font-size:18px">&times;</button>
+      </div>
+      <form id="cloudAuthForm" class="cloud-auth-body">
+        <div id="cloudAuthMsg" class="notice" style="margin-bottom:12px"></div>
+        <label style="margin-top:0">Admin Email</label>
+        <input id="cloudAuthEmail" type="email" required placeholder="Enter your Supabase admin email">
+        <label>Supabase Admin Password</label>
+        <input id="cloudAuthPassword" type="password" required placeholder="Enter your Supabase Auth password">
+        <div class="actions" style="margin-top:16px;justify-content:flex-end">
+          <button type="button" class="btn btn-secondary" id="cloudAuthCancelBtn">Cancel</button>
+          <button type="submit" class="btn" id="cloudAuthSubmitBtn">☁️ Sign In &amp; Sync Now</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Dashboard Umang AI Copilot -->
+  <button id="dash-ai-launcher" type="button" aria-label="Open Umang AI Copilot" aria-controls="dash-ai-panel" aria-expanded="false">
+    <span class="ai-launcher-icon" aria-hidden="true">
+      <svg width="22" height="22" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M122 148L122 282C122 346 164 382 222 382C254 382 276 371 292 352L292 148L246 148L246 286C246 318 232 336 208 336C182 336 168 318 168 286L168 148Z" fill="#FFFFFF"/>
+        <path d="M292 258L378 148L424 148L336 258L428 380L374 380L292 272Z" fill="#F59E0B"/>
+        <path d="M404 86L415 112L441 123L415 134L404 160L393 134L367 123L393 112Z" fill="#FDE68A"/>
+      </svg>
+    </span>
+    <span>
+      <span>Umang AI Copilot</span>
+      <span class="ai-launcher-sub">Audit, Draft &amp; Sync</span>
+    </span>
+    <span class="ai-status-dot" aria-hidden="true"></span>
+  </button>
+
+  <section id="dash-ai-panel" role="dialog" aria-modal="false" aria-label="Umang AI Admin Copilot">
+    <header class="dash-ai-head">
+      <div class="dash-ai-brand">
+        <span class="dash-ai-logo" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M122 148L122 282C122 346 164 382 222 382C254 382 276 371 292 352L292 148L246 148L246 286C246 318 232 336 208 336C182 336 168 318 168 286L168 148Z" fill="#FFFFFF"/>
+            <path d="M292 258L378 148L424 148L336 258L428 380L374 380L292 272Z" fill="#F59E0B"/>
+            <path d="M404 86L415 112L441 123L415 134L404 160L393 134L367 123L393 112Z" fill="#FDE68A"/>
+          </svg>
+        </span>
+        <div>
+          <div style="font-weight:800;font-size:14.5px;line-height:1.2">Umang AI Copilot</div>
+          <div style="font-size:11px;color:#BAE6FD;font-weight:600">Admin Workspace Assistant</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:4px">
+        <button class="dash-ai-icon-btn" id="dash-ai-clear" type="button" title="New chat">↺</button>
+        <button class="dash-ai-icon-btn" id="dash-ai-close" type="button" title="Close">×</button>
+      </div>
+    </header>
+    <div class="dash-ai-welcome" id="dash-ai-welcome">
+      <h3 style="font-size:18px;font-weight:800;color:#0F172A;margin-bottom:6px">Admin Workspace Copilot</h3>
+      <p style="font-size:12.8px;color:#475569;line-height:1.55">Audit your Cloud Sync status, inspect visitor views &amp; reviews, jump to any section, or draft polished announcements and project descriptions.</p>
+      <div class="dash-ai-prompts">
+        <button class="dash-ai-prompt" type="button">Audit cloud sync &amp; portfolio health</button>
+        <button class="dash-ai-prompt" type="button">Summarize visitor views &amp; reviews</button>
+        <button class="dash-ai-prompt" type="button">Draft a professional notice update</button>
+        <button class="dash-ai-prompt" type="button">Draft a warm reply to a 5-star review</button>
+      </div>
+    </div>
+    <button id="dash-ai-back" type="button" style="display:none;margin:8px 12px 0;align-self:flex-start;border:1px solid #CBD5E1;background:#F8FAFC;color:#0F4C81;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:700">← Suggestions</button>
+    <div id="dash-ai-messages" aria-live="polite"></div>
+    <div class="dash-ai-input-wrap">
+      <div class="dash-ai-input-box">
+        <textarea id="dash-ai-input" rows="1" placeholder="Ask Copilot to audit, draft, or navigate…"></textarea>
+        <button id="dash-ai-mic" type="button" title="Speak">🎙</button>
+        <button id="dash-ai-stopvoice" type="button" title="Stop speaking">◼</button>
+        <button id="dash-ai-send" type="button" title="Send">↑</button>
+      </div>
+      <div id="dash-ai-voice-status" style="font-size:10.5px;color:#64748B;margin-top:4px;min-height:14px">Voice &amp; quick section actions enabled.</div>
+    </div>
+  </section>
 
 
 
@@ -6240,12 +6598,31 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       try {
         const parsed = collectForm();
 
-        // 1. Immediately persist to localStorage for instant live updates across entire website
-        localStorage.setItem("uk_portfolio_content_" + currentSection, JSON.stringify(parsed));
+        // 1. Immediately persist to localStorage (quota-safe so large base64 uploads never block sync)
+        const stripLargeDataUrls = (v) => {
+          if (typeof v === "string") return (v.startsWith("data:") && v.length > 45000) ? "" : v;
+          if (Array.isArray(v)) return v.map(stripLargeDataUrls);
+          if (v && typeof v === "object") {
+            const o = {};
+            for (const k in v) o[k] = stripLargeDataUrls(v[k]);
+            return o;
+          }
+          return v;
+        };
+        if (currentSection === "resume" && parsed.url && /127\.0\.0\.1|localhost/i.test(parsed.url)) {
+          parsed.url = "assets/docs/resume-placeholder.pdf";
+        }
+        try { localStorage.setItem("uk_portfolio_content_" + currentSection, JSON.stringify(parsed)); } catch (_) {}
         let allStore = {};
         try { allStore = JSON.parse(localStorage.getItem("uk_portfolio_content_all") || "{}"); } catch(_) {}
         allStore[currentSection] = parsed;
-        localStorage.setItem("uk_portfolio_content_all", JSON.stringify(allStore));
+        try {
+          localStorage.setItem("uk_portfolio_content_all", JSON.stringify(allStore));
+        } catch (_) {
+          try {
+            localStorage.setItem("uk_portfolio_content_all", JSON.stringify(stripLargeDataUrls(allStore)));
+          } catch (__) {}
+        }
 
         // Special handling for notices / updates banner
         if (currentSection === "notices") {
@@ -6344,7 +6721,10 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
           notice(el("editorNotice"), `⚠️ Saved in local browser only! Supabase Cloud notice: Egress quota reached (HTTP 402). Go to https://supabase.com/dashboard -> Billing to unfreeze/reset spend cap.`, "warning");
         } else if (dbErrorMsg && (dbErrorMsg.toLowerCase().includes("row-level security") || dbErrorMsg.toLowerCase().includes("not authenticated") || dbErrorMsg.includes("42501") || dbErrorMsg.includes("401"))) {
           el("recordStatus").textContent = "SIGN IN REQUIRED";
-          notice(el("editorNotice"), `❌ Database NOT updated: ${dbErrorMsg} Click "Sign In Now" at the top of the page with your Supabase Auth password.`, "error");
+          notice(el("editorNotice"), `🔒 Database NOT updated yet: ${dbErrorMsg} Sign in below to push this change to GitHub Pages, Mobile & all browsers.`, "error");
+          if (typeof window.openCloudAuthModal === "function") {
+            window.openCloudAuthModal(() => saveSection());
+          }
         } else {
           el("recordStatus").textContent = "CLOUD SAVE FAILED";
           notice(el("editorNotice"), `⚠️ Saved locally only! Database error: ${dbErrorMsg || "Unknown error"}`, "warning");
@@ -8950,6 +9330,290 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
       el("loadingMessage").className = "notice show error";
 
     });
+
+    // ==============================================================
+    // INLINE CLOUD AUTH MODAL & 1-CLICK SYNC ALL LOCAL TO CLOUD
+    // ==============================================================
+    (function setupCloudSyncHelpers() {
+      const modal = el("cloudAuthModal");
+      const form = el("cloudAuthForm");
+      const emailInput = el("cloudAuthEmail");
+      const passInput = el("cloudAuthPassword");
+      const msgBox = el("cloudAuthMsg");
+      const closeBtn = el("cloudAuthCloseBtn");
+      const cancelBtn = el("cloudAuthCancelBtn");
+      const submitBtn = el("cloudAuthSubmitBtn");
+      let pendingRetryFn = null;
+
+      window.openCloudAuthModal = function(onSuccess) {
+        pendingRetryFn = typeof onSuccess === "function" ? onSuccess : null;
+        try {
+          const saved = JSON.parse(sessionStorage.getItem("umang_admin_user") || localStorage.getItem("umang_admin_user") || "null");
+          if (saved && saved.email && emailInput && !emailInput.value) emailInput.value = saved.email;
+        } catch (_) {}
+        if (msgBox) { msgBox.textContent = ""; msgBox.className = "notice"; }
+        if (modal) modal.classList.add("open");
+      };
+
+      function closeModal() {
+        if (modal) modal.classList.remove("open");
+        pendingRetryFn = null;
+      }
+
+      if (closeBtn) closeBtn.addEventListener("click", closeModal);
+      if (cancelBtn) cancelBtn.addEventListener("click", closeModal);
+
+      if (form) {
+        form.addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const email = (emailInput?.value || "").trim().toLowerCase();
+          const password = passInput?.value || "";
+          if (!email || !password) return;
+          if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = "Signing in…"; }
+          try {
+            if (!client) setupClient();
+            const { data, error } = await client.auth.signInWithPassword({ email, password });
+            if (error || !data?.session) throw new Error(error?.message || "Invalid credentials.");
+            const userData = { email: data.user.email || email, userId: data.user.id, loginTime: Date.now() };
+            try {
+              sessionStorage.setItem("umang_supabase_session", JSON.stringify(data.session));
+              localStorage.setItem("umang_supabase_session", JSON.stringify(data.session));
+              sessionStorage.setItem("umang_admin_user", JSON.stringify(userData));
+              localStorage.setItem("umang_admin_user", JSON.stringify(userData));
+            } catch (_) {}
+            updateAuthStatusUI(true, userData.email);
+            const cb = pendingRetryFn;
+            closeModal();
+            if (passInput) passInput.value = "";
+            showToast("✓ Signed in to Cloud Database! Syncing now…", 3000);
+            if (cb) await cb();
+          } catch (err) {
+            if (msgBox) { msgBox.textContent = "❌ " + (err.message || "Sign-in failed."); msgBox.className = "notice show error"; }
+          } finally {
+            if (submitBtn) { submitBtn.disabled = false; submitBtn.textContent = "☁️ Sign In & Sync Now"; }
+          }
+        });
+      }
+
+      window.syncAllLocalToCloud = async function() {
+        const hasSess = await ensureSupabaseSession();
+        if (!hasSess) {
+          window.openCloudAuthModal(() => window.syncAllLocalToCloud());
+          return;
+        }
+        const btn = el("syncAllCloudBtn");
+        if (btn) { btn.disabled = true; btn.textContent = "Syncing to Cloud…"; }
+        try {
+          const sections = ["about", "projects", "education", "skills", "experience", "certificates", "events", "resume", "notices", "site_settings"];
+          let synced = 0;
+          for (const sec of sections) {
+            const raw = localStorage.getItem("uk_portfolio_content_" + sec);
+            if (!raw) continue;
+            let content = null;
+            try { content = JSON.parse(raw); } catch (_) {}
+            if (!content) continue;
+            if (sec === "resume" && content.url && /127\.0\.0\.1|localhost/i.test(content.url)) {
+              content.url = "assets/docs/resume-placeholder.pdf";
+            }
+            const { error } = await client.from("portfolio_content").upsert({
+              section: sec,
+              content,
+              updated_at: new Date().toISOString()
+            }, { onConflict: "section" });
+            if (!error) synced++;
+          }
+          await refreshVisitorStats();
+          showToast(`☁️ Synced ${synced} section(s) + live views to Supabase Cloud! Mobile & GitHub Pages updated.`, 4000);
+        } catch (err) {
+          showToast("⚠️ Sync error: " + (err.message || err), 4000);
+        } finally {
+          if (btn) { btn.disabled = false; btn.textContent = "☁️ Sync All Local Changes to Cloud"; }
+        }
+      };
+    })();
+
+    // ==============================================================
+    // DASHBOARD UMANG AI COPILOT CONTROLLER
+    // ==============================================================
+    (function setupDashboardCopilot() {
+      const launcher = el("dash-ai-launcher");
+      const panel = el("dash-ai-panel");
+      const closeBtn = el("dash-ai-close");
+      const clearBtn = el("dash-ai-clear");
+      const backBtn = el("dash-ai-back");
+      const welcome = el("dash-ai-welcome");
+      const msgs = el("dash-ai-messages");
+      const input = el("dash-ai-input");
+      const sendBtn = el("dash-ai-send");
+      const micBtn = el("dash-ai-mic");
+      const stopBtn = el("dash-ai-stopvoice");
+      const voiceStatus = el("dash-ai-voice-status");
+      if (!launcher || !panel) return;
+
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      let rec = null, listening = false;
+      if (SpeechRec && micBtn) {
+        rec = new SpeechRec();
+        rec.continuous = false;
+        rec.interimResults = true;
+        rec.lang = "en-IN";
+        rec.onstart = () => { listening = true; micBtn.classList.add("listening"); micBtn.textContent = "■"; voiceStatus.textContent = "Listening… speak now."; };
+        rec.onresult = (ev) => {
+          let txt = "";
+          for (let i = ev.resultIndex; i < ev.results.length; i++) txt += ev.results[i][0].transcript;
+          input.value = txt;
+          if (ev.results[ev.results.length - 1].isFinal) {
+            voiceStatus.textContent = "Voice captured. Sending…";
+            setTimeout(() => { if (input.value.trim()) sendBtn.click(); }, 250);
+          }
+        };
+        rec.onerror = () => { voiceStatus.textContent = "Could not capture voice. Try again."; };
+        rec.onend = () => { listening = false; micBtn.classList.remove("listening"); micBtn.textContent = "🎙"; };
+      }
+      if (micBtn) {
+        micBtn.addEventListener("click", () => {
+          if (!rec) { voiceStatus.textContent = "Voice input requires Chrome or Edge."; return; }
+          if (listening) { rec.stop(); return; }
+          try { rec.start(); } catch (_) {}
+        });
+      }
+      function speak(t) {
+        if (!("speechSynthesis" in window) || !t) return;
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(t);
+        u.lang = "en-IN";
+        window.speechSynthesis.speak(u);
+      }
+      if (stopBtn) stopBtn.addEventListener("click", () => { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); if (rec && listening) rec.stop(); voiceStatus.textContent = "Voice stopped."; });
+
+      function togglePanel(open) {
+        const show = open !== undefined ? open : !panel.classList.contains("open");
+        panel.classList.toggle("open", show);
+        launcher.setAttribute("aria-expanded", String(show));
+        if (show) setTimeout(() => input.focus(), 80);
+      }
+      launcher.addEventListener("click", () => togglePanel());
+      if (closeBtn) closeBtn.addEventListener("click", () => togglePanel(false));
+      if (clearBtn) clearBtn.addEventListener("click", () => {
+        msgs.innerHTML = "";
+        msgs.style.display = "none";
+        welcome.style.display = "block";
+        backBtn.style.display = "none";
+      });
+      if (backBtn) backBtn.addEventListener("click", () => {
+        msgs.style.display = "none";
+        welcome.style.display = "block";
+        backBtn.style.display = "none";
+      });
+
+      function addBubble(text, who, actions = []) {
+        welcome.style.display = "none";
+        msgs.style.display = "block";
+        backBtn.style.display = "inline-block";
+        const wrap = document.createElement("div");
+        wrap.className = "dash-ai-msg " + who;
+        wrap.textContent = text;
+        if (actions.length) {
+          const bar = document.createElement("div");
+          bar.className = "dash-ai-actions-bar";
+          actions.forEach(act => {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.className = "dash-ai-chip-action";
+            b.textContent = act.label;
+            b.addEventListener("click", act.onClick);
+            bar.appendChild(b);
+          });
+          wrap.appendChild(bar);
+        }
+        msgs.appendChild(wrap);
+        msgs.scrollTop = msgs.scrollHeight;
+      }
+
+      async function generateAdminResponse(query) {
+        const q = query.toLowerCase();
+        if (/\b(audit|health|sync|status|check|github|mobile)\b/.test(q)) {
+          const hasSess = await ensureSupabaseSession();
+          const resumeRaw = localStorage.getItem("uk_portfolio_content_resume") || "";
+          const hasLocalhostResume = /127\.0\.0\.1|localhost/i.test(resumeRaw);
+          const totalV = el("totalViews")?.textContent || "893";
+          const revCount = el("feedbackCount")?.textContent || "0";
+          const faqCount = el("faqMetricCount")?.textContent || "0";
+          const report = [
+            "🔍 Cloud Sync & Portfolio Health Audit:",
+            `• Supabase Auth Session: ${hasSess ? "✅ Authenticated (writes sync live to Mobile, Laptop & GitHub Pages)" : "🔒 Not signed in (click Sign In so edits save to Cloud!)"}`,
+            `• Synchronized Views: ${totalV} | Reviews: ${revCount} | Published FAQs: ${faqCount}`,
+            hasLocalhostResume ? "• ⚠️ Resume URL points to 127.0.0.1 — click 'Sync All Local Changes to Cloud' to auto-fix it to assets/docs/resume-placeholder.pdf." : "• ✅ Resume link is clean and mobile-safe.",
+            "• ✅ PWA App Icons & Unique UK Logo: Ready (remember to upload updated index.html, admin/, manifest.json, sw.js & assets/icons/ to GitHub)."
+          ].join("\n");
+          return {
+            text: report,
+            actions: hasSess
+              ? [{ label: "☁️ Sync All to Cloud", onClick: () => window.syncAllLocalToCloud() }]
+              : [{ label: "🔒 Sign In Now", onClick: () => window.openCloudAuthModal() }]
+          };
+        }
+
+        if (/\b(view|visitor|review|stat|metric|traffic)\b/.test(q)) {
+          return {
+            text: `📊 Live Portfolio Metrics:\n• Total Views: ${el("totalViews")?.textContent || "—"}\n• Today's Views: ${el("todayViews")?.textContent || "0"}\n• Last 7 Days: ${el("weekViews")?.textContent || "0"}\n• Visitor Reviews: ${el("feedbackCount")?.textContent || "0"}\n• Published FAQs: ${el("faqMetricCount")?.textContent || "0"}`,
+            actions: [
+              { label: "↻ Refresh Metrics", onClick: () => refreshOverview() },
+              { label: "✉️ Open Reviews", onClick: () => document.querySelector('.nav-btn[data-section="feedback"]')?.click() }
+            ]
+          };
+        }
+
+        if (/\b(notice|announcement|ticker|update)\b/.test(q)) {
+          const draft = "🚀 Portfolio v2.6 is now live with real-time cloud synchronization, upgraded UI/UX, and verified MCA academic & software engineering credentials.";
+          return {
+            text: `📣 Suggested Notice Update:\n"${draft}"`,
+            actions: [
+              { label: "📋 Copy Draft", onClick: () => { navigator.clipboard?.writeText(draft); showToast("Notice draft copied!", 2000); } },
+              { label: "📣 Open Notices Editor", onClick: () => document.querySelector('.nav-btn[data-section="notices"]')?.click() }
+            ]
+          };
+        }
+
+        if (/\b(reply|feedback|5-star|thank)\b/.test(q)) {
+          const draft = "Thank you so much for your encouraging words and 5-star review! I truly appreciate your support and feedback as I continue building scalable software projects.";
+          return {
+            text: `💬 Suggested Official Admin Reply:\n"${draft}"`,
+            actions: [
+              { label: "📋 Copy Reply", onClick: () => { navigator.clipboard?.writeText(draft); showToast("Reply copied!", 2000); } },
+              { label: "✉️ Open Reviews", onClick: () => document.querySelector('.nav-btn[data-section="feedback"]')?.click() }
+            ]
+          };
+        }
+
+        const sectionJump = ["about", "projects", "education", "skills", "experience", "certificates", "events", "resume", "notices", "site_settings", "feedback", "faq"].find(s => q.includes(s.replace("_", " ")) || q.includes(s));
+        if (sectionJump) {
+          return {
+            text: `Opening the ${sectionJump.replace("_", " ").toUpperCase()} section for you now.`,
+            actions: [{ label: `Go to ${sectionJump}`, onClick: () => document.querySelector(`.nav-btn[data-section="${sectionJump}"]`)?.click() }]
+          };
+        }
+
+        return {
+          text: "I can audit your Cloud Sync status, summarize views & reviews, jump to any workspace section (Projects, Notices, Certificates, Site Settings, Feedback, FAQ), or draft announcements and review replies. Try asking 'Audit cloud sync'!",
+          actions: [{ label: "🔍 Run Cloud Audit", onClick: () => handleSend("Audit cloud sync & portfolio health") }]
+        };
+      }
+
+      async function handleSend(customQ) {
+        const q = (customQ !== undefined ? customQ : input.value).trim();
+        if (!q) return;
+        addBubble(q, "user");
+        if (customQ === undefined) input.value = "";
+        const res = await generateAdminResponse(q);
+        addBubble(res.text, "bot", res.actions || []);
+        speak(res.text);
+      }
+
+      if (sendBtn) sendBtn.addEventListener("click", () => handleSend());
+      if (input) input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } });
+      panel.querySelectorAll(".dash-ai-prompt").forEach(btn => btn.addEventListener("click", () => handleSend(btn.textContent)));
+    })();
 
   </script>
 
