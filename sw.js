@@ -1,17 +1,19 @@
 /* Umang Kakkad Portfolio - Service Worker */
-/* Enables offline error handling, PWA installation, and caching so the site can display custom offline UI */
+/* Enables offline error handling, PWA installation, and fresh network-first sync */
 
-const CACHE_NAME = 'umang-portfolio-v11';
+const CACHE_NAME = 'umang-portfolio-v12';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
-  './manifest.webmanifest',
   './manifest.json',
+  './manifest.webmanifest',
   './favicon.ico',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
   './assets/icons/icon-maskable.png',
   './assets/icons/apple-touch-icon.png',
+  './assets/icons/favicon-32x32.png',
+  './assets/icons/favicon-16x16.png',
   './assets/icons/icon.svg',
   './assets/images/umang_app_qr_raw.png',
   './assets/images/umang_app_install_qr.png',
@@ -19,7 +21,7 @@ const ASSETS_TO_CACHE = [
   './admin/dashboard.html'
 ];
 
-// Install: Cache critical navigation pages
+// Install: Cache critical navigation pages & icons
 self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
@@ -31,7 +33,7 @@ self.addEventListener('install', (event) => {
   );
 });
 
-// Activate: Clean up any old caches
+// Activate: Clean up any old caches immediately
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => {
@@ -46,16 +48,19 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// Fetch: Network First for HTML navigation, fallback to cache when offline
+// Fetch: Network First (bypass HTTP cache for dynamic HTML/JSON) with offline fallback
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
   const url = new URL(event.request.url);
 
-  // HTML page navigation (e.g. index.html, dashboard.html)
+  // Never intercept Supabase or external API calls
+  if (url.hostname.includes('supabase.co')) return;
+
+  // HTML page navigation
   if (event.request.mode === 'navigate' || (event.request.headers.get('accept') && event.request.headers.get('accept').includes('text/html'))) {
     event.respondWith(
-      fetch(event.request)
+      fetch(event.request, { cache: 'no-store' })
         .then((networkResponse) => {
           if (networkResponse && networkResponse.status === 200) {
             const clone = networkResponse.clone();
@@ -64,7 +69,6 @@ self.addEventListener('fetch', (event) => {
           return networkResponse;
         })
         .catch(() => {
-          // If offline, serve cached page so our custom offline error screen renders
           return caches.match(event.request).then((cached) => {
             if (cached) return cached;
             return caches.match('./index.html') || caches.match('./');
