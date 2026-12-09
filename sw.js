@@ -1,7 +1,7 @@
 /* Umang Kakkad Portfolio - Service Worker */
 /* Enables offline error handling, PWA installation, and fresh network-first sync */
 
-const CACHE_NAME = 'umang-portfolio-v12';
+const CACHE_NAME = 'umang-portfolio-v13';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',
@@ -14,7 +14,7 @@ const ASSETS_TO_CACHE = [
   './assets/icons/apple-touch-icon.png',
   './assets/icons/favicon-32x32.png',
   './assets/icons/favicon-16x16.png',
-  './assets/icons/icon.svg',
+  './assets/icons/uk-logo.png',
   './assets/images/umang_app_qr_raw.png',
   './assets/images/umang_app_install_qr.png',
   './admin/login.html',

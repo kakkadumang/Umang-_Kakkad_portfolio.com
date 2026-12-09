@@ -11,11 +11,10 @@
     <title>Umang Kakkad | Official Academic Portfolio</title>
 
     <!-- Web App Favicons & Icons -->
-    <link rel="icon" type="image/x-icon" href="favicon.ico">
-    <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32x32.png">
-    <link rel="icon" type="image/png" sizes="16x16" href="assets/icons/favicon-16x16.png">
-    <link rel="icon" type="image/svg+xml" href="assets/icons/icon.svg">
-    <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
+    <link rel="icon" type="image/x-icon" href="favicon.ico?v=2">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32x32.png?v=2">
+    <link rel="icon" type="image/png" sizes="16x16" href="assets/icons/favicon-16x16.png?v=2">
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png?v=2">
     <link rel="manifest" href="manifest.json">
 
     <!-- Mobile & PWA Device Integration -->
@@ -3063,23 +3062,9 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
                     const o = document.getElementById('uk-maint-owner');
                     if (o) o.textContent = cfg.owner;
                 }
-                if (cfg.institution) {
-                    const inst = document.getElementById('uk-maint-institution');
-                    if (inst) inst.textContent = cfg.institution;
-                    const sub = document.getElementById('uk-maint-header-sub');
-                    if (sub) sub.textContent = cfg.institution;
-                }
                 if (cfg.expectedBack) {
                     const e = document.getElementById('uk-maint-expected');
                     if (e) e.textContent = cfg.expectedBack;
-                }
-                if (cfg.contactEmail) {
-                    const em = document.getElementById('uk-maint-contact-email');
-                    if (em) { em.textContent = cfg.contactEmail; em.href = 'mailto:' + cfg.contactEmail; }
-                }
-                if (cfg.contactPhone) {
-                    const ph = document.getElementById('uk-maint-contact-phone');
-                    if (ph) { ph.textContent = cfg.contactPhone; ph.href = 'tel:' + cfg.contactPhone; }
                 }
             } else if (!forcePreview) {
                 document.documentElement.classList.remove('uk-is-maintenance');
@@ -3092,23 +3077,37 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
         const maint = cached.maintenance_mode || (cached.site_settings && cached.site_settings.maintenance_mode) || JSON.parse(localStorage.getItem('uk_portfolio_content_maintenance_mode') || 'null');
         if (maint && (maint.enabled === true || maint.enabled === 'true')) {
             document.documentElement.classList.add('uk-is-maintenance');
+            applyMaintenanceUI(maint);
         }
 
-        // 2. Fast background check from maintenance_mode.json (ensures GitHub Pages visitors stay synced)
+        // 2. Live authoritative check from Supabase Cloud (syncs GitHub Pages, Mobile & Localhost immediately)
         if (typeof fetch === 'function') {
-            const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-            const timeoutId = controller ? setTimeout(() => controller.abort(), 1800) : null;
-            fetch('maintenance_mode.json?_t=' + Date.now(), {
-                cache: 'no-store',
-                signal: controller ? controller.signal : undefined
+            const sbMaintUrl = 'https://rxbggmwzgbshmpjareav.supabase.co/rest/v1/portfolio_content?select=content&section=eq.maintenance_mode&_t=' + Date.now();
+            const sbKey = 'sb_publishable_ptDO2uplwLjlJ2i-KCvkmA_1rcvyeGY';
+            fetch(sbMaintUrl, {
+                headers: { apikey: sbKey, Authorization: 'Bearer ' + sbKey, Accept: 'application/json' },
+                cache: 'no-store'
             })
-            .then(res => res.ok ? res.json() : null)
-            .then(json => {
-                if (timeoutId) clearTimeout(timeoutId);
-                if (json) {
-                    localStorage.setItem('uk_portfolio_content_maintenance_mode', JSON.stringify(json));
-                    applyMaintenanceUI(json);
+            .then(r => r.ok ? r.json() : null)
+            .then(rows => {
+                const cfg = Array.isArray(rows) && rows[0] && rows[0].content ? rows[0].content : null;
+                if (cfg && typeof cfg === 'object') {
+                    try { localStorage.setItem('uk_portfolio_content_maintenance_mode', JSON.stringify(cfg)); } catch (_) {}
+                    applyMaintenanceUI(cfg);
+                    return true;
                 }
+                return false;
+            })
+            .then(foundCloud => {
+                if (foundCloud) return;
+                return fetch('maintenance_mode.json?_t=' + Date.now(), { cache: 'no-store' })
+                    .then(res => res.ok ? res.json() : null)
+                    .then(json => {
+                        if (json) {
+                            try { localStorage.setItem('uk_portfolio_content_maintenance_mode', JSON.stringify(json)); } catch (_) {}
+                            applyMaintenanceUI(json);
+                        }
+                    });
             })
             .catch(() => {});
         }
@@ -3125,20 +3124,16 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
             } catch (_) {}
         }
 
-        // 4. Admin Quick Action to Disable Maintenance Mode directly from top bar
+        // 4. Clean Admin Verification Modal (requires real Supabase Auth login)
         window.ukOpenUnlockModal = function() {
             const modal = document.getElementById('uk-admin-unlock-modal');
             if (modal) {
                 modal.style.display = 'flex';
                 const emailInput = document.getElementById('uk-unlock-email');
-                if (emailInput && !emailInput.value) {
-                    try {
-                        const saved = JSON.parse(sessionStorage.getItem('umang_admin_user') || localStorage.getItem('umang_admin_user') || '{}');
-                        emailInput.value = saved.email || 'kakkadumang08@gmail.com';
-                    } catch (_) {}
-                }
+                if (emailInput) emailInput.value = '';
                 const pw = document.getElementById('uk-unlock-password');
-                if (pw) { pw.value = ''; pw.focus(); }
+                if (pw) pw.value = '';
+                if (emailInput) emailInput.focus();
                 const err = document.getElementById('uk-unlock-error');
                 if (err) err.style.display = 'none';
             }
@@ -3167,7 +3162,7 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
             if (!email || !password) {
                 if (errorBox) {
-                    errorBox.textContent = 'Please enter both administrator email and password.';
+                    errorBox.textContent = 'Please enter your admin email and password.';
                     errorBox.style.display = 'block';
                 }
                 return;
@@ -3175,96 +3170,70 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
             if (submitBtn) {
                 submitBtn.disabled = true;
-                submitBtn.textContent = 'Verifying Credentials…';
+                submitBtn.textContent = 'Signing In…';
             }
 
-            const validEmails = ['kakkadumang08@gmail.com', 'kakkadumang06@gmail.com'];
-            const validPasswords = ['Umang@2026', 'admin'];
+            try {
+                if (!window.supabase) throw new Error('Authentication service unavailable. Please check your connection.');
+                const sbUrl = 'https://rxbggmwzgbshmpjareav.supabase.co';
+                const sbKey = 'sb_publishable_ptDO2uplwLjlJ2i-KCvkmA_1rcvyeGY';
+                const client = window.supabase.createClient(sbUrl, sbKey);
+                const { data, error } = await client.auth.signInWithPassword({ email, password });
+                if (error || !data?.user || !data?.session) {
+                    throw new Error('Invalid email or password. Please try again.');
+                }
 
-            let isAuthorized = false;
-            if (validEmails.includes(email) && validPasswords.includes(password)) {
-                isAuthorized = true;
-            }
-
-            if (!isAuthorized && window.supabase) {
+                const userData = { email: data.user.email || email, userId: data.user.id, loginTime: Date.now() };
                 try {
-                    const client = window.supabase.createClient('https://rxbggmwzgbshmpjareav.supabase.co', 'sb_publishable_ptDO2uplwLjlJ2i-KCvkmA_1rcvyeGY');
-                    const { data, error } = await client.auth.signInWithPassword({ email, password });
-                    if (!error && data?.user) isAuthorized = true;
+                    sessionStorage.setItem('umang_supabase_session', JSON.stringify(data.session));
+                    localStorage.setItem('umang_supabase_session', JSON.stringify(data.session));
+                    sessionStorage.setItem('umang_admin_user', JSON.stringify(userData));
+                    localStorage.setItem('umang_admin_user', JSON.stringify(userData));
                 } catch (_) {}
-            }
 
-            if (!isAuthorized) {
+                const disabledConfig = {
+                    enabled: false,
+                    title: 'Enhancing Your Portfolio Experience',
+                    message: 'We are currently rolling out performance improvements, fresh project showcases, and design refinements to deliver a faster, sharper experience. We will be back online shortly.',
+                    expectedBack: 'Back Online Shortly',
+                    owner: 'Umang Kakkad',
+                    updatedAt: new Date().toISOString()
+                };
+
+                // Update Cloud Database so BOTH GitHub Pages and Local Site go live immediately
+                const { error: upErr } = await client.from('portfolio_content').upsert({
+                    section: 'maintenance_mode',
+                    content: disabledConfig,
+                    updated_at: new Date().toISOString()
+                }, { onConflict: 'section' });
+                if (upErr) throw upErr;
+
+                localStorage.setItem('uk_portfolio_content_maintenance_mode', JSON.stringify(disabledConfig));
+                document.documentElement.classList.remove('uk-is-maintenance', 'uk-force-preview-maint');
+
+                if (typeof BroadcastChannel !== 'undefined') {
+                    try {
+                        const bc = new BroadcastChannel('portfolio_sync_channel');
+                        bc.postMessage({ type: 'MAINTENANCE_MODE_UPDATED', config: disabledConfig });
+                    } catch (_) {}
+                }
+
+                window.ukCloseUnlockModal();
+                window.location.reload();
+            } catch (authErr) {
                 if (errorBox) {
-                    errorBox.textContent = '❌ Access Denied: Invalid administrator email or password. Only Umang Kakkad can turn off maintenance mode.';
+                    errorBox.textContent = authErr.message || 'Sign-in failed.';
                     errorBox.style.display = 'block';
                 }
                 if (submitBtn) {
                     submitBtn.disabled = false;
-                    submitBtn.textContent = 'Verify & Turn OFF (Go Live)';
+                    submitBtn.textContent = 'Sign In & Turn Off';
                 }
-                return;
             }
-
-            // Authentication SUCCESS! Save verified session and disable maintenance mode
-            try {
-                const userData = { email: email, userId: 'admin_verified', loginTime: Date.now() };
-                sessionStorage.setItem('umang_admin_user', JSON.stringify(userData));
-                localStorage.setItem('umang_admin_user', JSON.stringify(userData));
-            } catch (_) {}
-
-            const disabledConfig = {
-                enabled: false,
-                title: 'Website Under Scheduled Maintenance',
-                message: "Umang Kakkad's official academic & professional portfolio is temporarily unavailable while we perform system updates and content upgrades. We will be back online shortly.",
-                expectedBack: 'Very Soon',
-                owner: 'Umang Kakkad (BCA, GLS University)',
-                contactEmail: 'kakkadumang06@gmail.com',
-                contactPhone: '+91 9428879100',
-                updatedAt: new Date().toISOString()
-            };
-
-            localStorage.setItem('uk_portfolio_content_maintenance_mode', JSON.stringify(disabledConfig));
-            document.documentElement.classList.remove('uk-is-maintenance', 'uk-force-preview-maint');
-
-            if (typeof BroadcastChannel !== 'undefined') {
-                try {
-                    const bc = new BroadcastChannel('portfolio_sync_channel');
-                    bc.postMessage({ type: 'MAINTENANCE_MODE_UPDATED', config: disabledConfig });
-                } catch (_) {}
-            }
-
-            alert('✓ Identity Verified! Maintenance Mode turned OFF. The portfolio is now LIVE.');
-            window.location.reload();
         };
 
-        window.ukDisableMaintenanceMode = async function() {
-            const pass = prompt('🔐 ADMIN SECURITY CHECK:\nEnter Admin Password to turn OFF Maintenance Mode and make the site live:');
-            if (pass !== 'Umang@2026' && pass !== 'admin' && pass !== 'umang') {
-                alert('❌ Access Denied: Incorrect Admin Password. Maintenance Mode remains ACTIVE.');
-                return;
-            }
-            const disabledConfig = {
-                enabled: false,
-                title: 'Website Under Scheduled Maintenance',
-                                message: "Umang Kakkad's official academic & professional portfolio is temporarily unavailable while we update projects, research credentials, and certifications. We will be back online shortly.",
-                expectedBack: 'Very Soon',
-                owner: 'Umang Kakkad (BCA, GLS University)',
-                contactEmail: 'kakkadumang06@gmail.com',
-                contactPhone: '+91 9428879100',
-                updatedAt: new Date().toISOString()
-            };
-            localStorage.setItem('uk_portfolio_content_maintenance_mode', JSON.stringify(disabledConfig));
-            document.documentElement.classList.remove('uk-is-maintenance', 'uk-force-preview-maint');
-            
-            if (typeof BroadcastChannel !== 'undefined') {
-                try {
-                    const bc = new BroadcastChannel('portfolio_sync_channel');
-                    bc.postMessage({ type: 'MAINTENANCE_MODE_UPDATED', config: disabledConfig });
-                } catch (_) {}
-            }
-            alert('Maintenance Mode has been DISABLED! The portfolio is now LIVE and accessible to all visitors.');
-            window.location.reload();
+        window.ukDisableMaintenanceMode = function() {
+            window.ukOpenUnlockModal();
         };
     } catch (_) {}
 })();
@@ -3586,13 +3555,13 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     <!-- ============================================================== -->
     <div id="uk-maintenance-screen" class="uk-maintenance-screen" role="alertdialog" aria-modal="true" aria-labelledby="uk-maint-title">
         <!-- Site Header Banner -->
-        <div style="width:100%; max-width:640px; margin:0 auto 14px; display:flex; justify-content:space-between; align-items:center; padding:10px 16px; background:#003399; border-radius:12px; color:#ffffff; font-size:12.5px; font-weight:600; box-shadow:0 4px 12px rgba(0,51,153,0.15); flex-wrap:wrap; gap:8px;">
+        <div style="width:100%; max-width:640px; margin:0 auto 14px; display:flex; justify-content:space-between; align-items:center; padding:10px 16px; background:linear-gradient(135deg,#060D1A,#0F4C81); border-radius:14px; color:#ffffff; font-size:12.5px; font-weight:600; box-shadow:0 6px 18px rgba(6,13,26,0.2); flex-wrap:wrap; gap:8px;">
             <div style="display:flex; align-items:center; gap:8px;">
-                <img src="assets/icons/favicon-32x32.png" alt="UK" style="width:22px; height:22px; border-radius:50%; border:1px solid #FF9900;">
-                <span>Umang Kakkad | Official Academic Portfolio</span>
+                <img src="assets/icons/favicon-32x32.png" alt="UK" style="width:24px; height:24px; border-radius:8px; border:1px solid #38BDF8;">
+                <span>Umang Kakkad | Official Portfolio</span>
             </div>
-            <div style="font-size:11.5px; color:#ffc966;" id="uk-maint-header-sub">
-                GLS University, Ahmedabad
+            <div style="font-size:11px; color:#BAE6FD; font-weight:700; letter-spacing:0.04em;" id="uk-maint-header-sub">
+                Scheduled Upgrade
             </div>
         </div>
 
@@ -3600,25 +3569,25 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
             <!-- 1. Official App Avatar -->
             <div style="display:flex; justify-content:center; margin-bottom:14px;">
                 <div style="position:relative;">
-                    <img src="assets/icons/icon-192.png" alt="Umang Kakkad" style="width:78px; height:78px; border-radius:18px; border:3px solid #FF9900; box-shadow:0 6px 20px rgba(0,51,153,0.2); object-fit:cover;">
-                    <span style="position:absolute; bottom:-3px; right:-3px; width:16px; height:16px; background:#10b981; border:2px solid #ffffff; border-radius:50%; display:block;" title="System Active"></span>
+                    <img src="assets/icons/icon-192.png" alt="Umang Kakkad" style="width:78px; height:78px; border-radius:18px; border:2.5px solid #38BDF8; box-shadow:0 8px 24px rgba(15,76,129,0.28); object-fit:cover;">
+                    <span style="position:absolute; bottom:-3px; right:-3px; width:16px; height:16px; background:#10b981; border:2px solid #ffffff; border-radius:50%; display:block;" title="Upgrade in Progress"></span>
                 </div>
             </div>
 
             <!-- 2. Status Pill -->
             <div class="uk-maint-badge">
                 <span class="uk-maint-dot"></span>
-                <span>SYSTEM UPGRADE & MAINTENANCE</span>
+                <span>SCHEDULED UPGRADE IN PROGRESS</span>
             </div>
 
             <!-- 3. Titles (Clean Professional English) -->
             <h1 class="uk-maint-title" id="uk-maint-title">
-                Website Under Scheduled Maintenance
+                Enhancing Your Portfolio Experience
             </h1>
 
             <!-- 4. Subtitle / Message -->
             <p class="uk-maint-sub" id="uk-maint-message">
-                Umang Kakkad's official academic & professional portfolio is temporarily offline while we update projects, certifications, and system features. We will be back online shortly.
+                We are currently rolling out performance improvements, fresh project showcases, and design refinements to deliver a faster, sharper experience. Thank you for your patience—we will be back online shortly.
             </p>
 
             <!-- 5. Shimmering Progress Bar -->
@@ -3626,23 +3595,19 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
                 <div class="uk-maint-progress-bar"></div>
             </div>
 
-            <!-- 6. Key Info Grid (Site Colors) -->
+            <!-- 6. Key Info Grid (Clean, No Institution / No Personal Email) -->
             <div class="uk-maint-grid">
                 <div class="uk-maint-item">
-                    <div class="uk-maint-item-label"><span>👤</span> Portfolio Owner</div>
-                    <div class="uk-maint-item-val" id="uk-maint-owner">Umang Kakkad (BCA Graduate)</div>
+                    <div class="uk-maint-item-label"><span>👤</span> Maintained By</div>
+                    <div class="uk-maint-item-val" id="uk-maint-owner">Umang Kakkad</div>
                 </div>
                 <div class="uk-maint-item">
-                    <div class="uk-maint-item-label"><span>🏛️</span> Institution</div>
-                    <div class="uk-maint-item-val" id="uk-maint-institution">GLS University, Ahmedabad</div>
+                    <div class="uk-maint-item-label"><span>⚡</span> System Status</div>
+                    <div class="uk-maint-item-val" id="uk-maint-status" style="color:#0F4C81;">Upgrades &amp; Sync Active</div>
                 </div>
-                <div class="uk-maint-item">
-                    <div class="uk-maint-item-label"><span>⚡</span> Current Status</div>
-                    <div class="uk-maint-item-val" id="uk-maint-status" style="color:#003399;">System Upgrades in Progress</div>
-                </div>
-                <div class="uk-maint-item">
-                    <div class="uk-maint-item-label"><span>⏱️</span> Expected Availability</div>
-                    <div class="uk-maint-item-val" id="uk-maint-expected">Very Soon</div>
+                <div class="uk-maint-item" style="grid-column: 1 / -1;">
+                    <div class="uk-maint-item-label"><span>⏱️</span> Estimated Availability</div>
+                    <div class="uk-maint-item-val" id="uk-maint-expected">Back Online Shortly</div>
                 </div>
             </div>
 
@@ -3654,60 +3619,53 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
                         <path d="M1 20v-6h6"></path>
                         <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
                     </svg>
-                    <span>Check If Back Online (Refresh)</span>
+                    <span>Refresh Page</span>
                 </button>
             </div>
 
-            <!-- 8. Secure Admin Control Bar -->
+            <!-- 8. Clean Admin Action -->
             <div style="margin-top:16px; padding-top:14px; border-top:1px solid #e2e8f0; display:flex; justify-content:center; align-items:center; gap:10px; flex-wrap:wrap;">
-                <button type="button" onclick="window.ukOpenUnlockModal()" style="background:#10b981; color:#ffffff; border:none; border-radius:8px; padding:10px 18px; font-size:13px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px; box-shadow:0 4px 12px rgba(16,185,129,0.3); transition:all 0.2s ease;">
-                    <span>🚀 Turn OFF Maintenance Mode (Gmail & Password Required)</span>
+                <button type="button" onclick="window.ukOpenUnlockModal()" style="background:#0F4C81; color:#ffffff; border:none; border-radius:10px; padding:10px 20px; font-size:13px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:6px; box-shadow:0 4px 12px rgba(15,76,129,0.22); transition:all 0.2s ease;">
+                    <span>Turn Off Maintenance</span>
                 </button>
-                <a href="admin/login.html" style="background:#f1f5f9; color:#003399; text-decoration:none; border:1px solid #cbd5e1; border-radius:8px; padding:10px 16px; font-size:13px; font-weight:600; display:inline-flex; align-items:center; gap:6px;">
-                    <span>🔐 Admin Login / Dashboard</span>
-                </a>
             </div>
 
             <!-- 9. Footer Attribution -->
             <div class="uk-maint-foot">
-                <p style="margin:0;" id="uk-maint-foot-text">Umang Kakkad &mdash; Official Academic &amp; Professional Portfolio</p>
-                <p style="margin:4px 0 0; color:#003399; font-weight:600;">Contact: <a href="mailto:kakkadumang06@gmail.com" id="uk-maint-contact-email" style="text-decoration:underline;">kakkadumang06@gmail.com</a> | <a href="tel:+919428879100" id="uk-maint-contact-phone">+91 9428879100</a></p>
+                <p style="margin:0;" id="uk-maint-foot-text">Umang Kakkad &mdash; Official Portfolio</p>
             </div>
         </div>
     </div>
 
     <!-- ============================================================== -->
-    <!-- SECURE ADMIN UNLOCK MODAL (PASSWORD & EMAIL REQUIRED TO DISABLE) -->
+    <!-- ADMIN SIGN-IN MODAL TO TURN OFF MAINTENANCE MODE               -->
     <!-- ============================================================== -->
-    <div id="uk-admin-unlock-modal" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(0,34,102,0.65); z-index:2147483647; align-items:center; justify-content:center; padding:16px; box-sizing:border-box; backdrop-filter:blur(8px);">
-        <div style="background:#ffffff; border:1px solid rgba(0,51,153,0.15); border-top:5px solid #003399; border-bottom:4px solid #FF9900; border-radius:20px; max-width:440px; width:100%; padding:28px 24px; box-shadow:0 25px 60px -12px rgba(0,51,153,0.35); color:#1e293b; text-align:left; font-family:'Inter',sans-serif;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-                <div style="display:flex; align-items:center; gap:8px;">
-                    <span style="font-size:22px;">🔐</span>
-                    <h3 style="margin:0; font-size:17px; font-weight:800; color:#003399;">Admin Verification Required</h3>
-                </div>
+    <div id="uk-admin-unlock-modal" style="display:none; position:fixed; top:0; left:0; width:100vw; height:100vh; background:rgba(6,13,26,0.72); z-index:2147483647; align-items:center; justify-content:center; padding:16px; box-sizing:border-box; backdrop-filter:blur(8px);">
+        <div style="background:#ffffff; border:1px solid rgba(15,76,129,0.16); border-top:5px solid #0F4C81; border-bottom:4px solid #F59E0B; border-radius:20px; max-width:420px; width:100%; padding:26px 24px; box-shadow:0 25px 60px -12px rgba(6,13,26,0.38); color:#1e293b; text-align:left; font-family:'Inter',sans-serif;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <h3 style="margin:0; font-size:17px; font-weight:800; color:#0F4C81;">Admin Sign In</h3>
                 <button type="button" onclick="window.ukCloseUnlockModal()" style="background:transparent; border:none; color:#64748b; font-size:20px; cursor:pointer; padding:4px 8px;">✕</button>
             </div>
             <p style="font-size:13px; color:#475569; margin:0 0 16px; line-height:1.5;">
-                Only the authorized portfolio administrator can turn OFF maintenance mode and restore public access. Enter your admin Gmail and password:
+                Sign in with your administrator email and password to bring the website back online.
             </p>
             <div id="uk-unlock-error" style="display:none; background:#fef2f2; border:1px solid #f87171; color:#991b1b; padding:10px 12px; border-radius:8px; font-size:12.5px; margin-bottom:14px; line-height:1.4;"></div>
             
             <form onsubmit="window.ukSubmitUnlockAuth(event)" style="display:flex; flex-direction:column; gap:12px;">
                 <div>
-                    <label style="display:block; font-size:12px; font-weight:700; color:#003399; margin-bottom:4px;">Admin Gmail Address</label>
-                    <input type="email" id="uk-unlock-email" required placeholder="kakkadumang08@gmail.com" style="width:100%; box-sizing:border-box; padding:10px 12px; background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:8px; color:#0f172a; font-size:13.5px; font-weight:500;">
+                    <label style="display:block; font-size:12px; font-weight:700; color:#0F4C81; margin-bottom:4px;">Email</label>
+                    <input type="email" id="uk-unlock-email" required placeholder="sample@gmail.com" autocomplete="username" style="width:100%; box-sizing:border-box; padding:10px 12px; background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:8px; color:#0f172a; font-size:13.5px; font-weight:500;">
                 </div>
                 <div>
-                    <label style="display:block; font-size:12px; font-weight:700; color:#003399; margin-bottom:4px;">Admin Password</label>
+                    <label style="display:block; font-size:12px; font-weight:700; color:#0F4C81; margin-bottom:4px;">Password</label>
                     <div style="position:relative;">
-                        <input type="password" id="uk-unlock-password" required placeholder="Enter Admin Password" style="width:100%; box-sizing:border-box; padding:10px 38px 10px 12px; background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:8px; color:#0f172a; font-size:13.5px; font-weight:500;">
+                        <input type="password" id="uk-unlock-password" required placeholder="Enter password" style="width:100%; box-sizing:border-box; padding:10px 38px 10px 12px; background:#f8fafc; border:1.5px solid #cbd5e1; border-radius:8px; color:#0f172a; font-size:13.5px; font-weight:500;">
                         <button type="button" onclick="window.ukToggleUnlockPw()" style="position:absolute; right:10px; top:50%; transform:translateY(-50%); background:none; border:none; color:#64748b; cursor:pointer; font-size:14px;">👁️</button>
                     </div>
                 </div>
                 <div style="display:flex; gap:10px; margin-top:10px;">
-                    <button type="submit" id="uk-unlock-submit-btn" style="flex:1; background:#003399; color:#ffffff; border:none; border-radius:8px; padding:11px 16px; font-size:13.5px; font-weight:700; cursor:pointer; box-shadow:0 4px 12px rgba(0,51,153,0.25);">
-                        Verify & Turn OFF (Go Live)
+                    <button type="submit" id="uk-unlock-submit-btn" style="flex:1; background:#0F4C81; color:#ffffff; border:none; border-radius:8px; padding:11px 16px; font-size:13.5px; font-weight:700; cursor:pointer; box-shadow:0 4px 12px rgba(15,76,129,0.25);">
+                        Sign In &amp; Turn Off
                     </button>
                     <button type="button" onclick="window.ukCloseUnlockModal()" style="background:#f1f5f9; color:#475569; border:1px solid #cbd5e1; border-radius:8px; padding:11px 16px; font-size:13.5px; cursor:pointer; font-weight:600;">
                         Cancel
@@ -3739,10 +3697,10 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
             <!-- Identity -->
             <div class="header-identity flex items-start sm:items-center gap-3.5 sm:gap-5 flex-1 min-w-0">
-                <!-- Unique Geometric UK Monogram Emblem -->
-                <div class="header-uk-badge flex-shrink-0" aria-label="Umang Kakkad Unique Monogram">
-                    <div class="uk-badge-ring p-1.5 overflow-hidden">
-                        <img src="assets/icons/icon.svg" alt="UK Monogram Logo" class="w-full h-full object-contain drop-shadow-md" onerror="this.style.display='none';this.nextElementSibling.style.display='inline';">
+                <!-- Official UK Portfolio Logo -->
+                <div class="header-uk-badge flex-shrink-0" aria-label="Umang Kakkad Official Logo">
+                    <div class="uk-badge-ring p-0 overflow-hidden" style="background:#040f26">
+                        <img src="assets/icons/icon-192.png" alt="Umang Kakkad Logo" class="w-full h-full object-cover" onerror="this.style.display='none';this.nextElementSibling.style.display='inline';">
                         <span class="uk-badge-text hidden">UK</span>
                     </div>
                 </div>
@@ -5306,8 +5264,8 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
             <div class="bg-white/5 border border-white/10 rounded-2xl p-6 backdrop-blur-sm">
 
-                <div class="w-14 h-14 rounded-2xl overflow-hidden border-2 border-amber-400/90 mb-4 shadow-lg bg-[#060D1A] p-1">
-                    <img src="assets/icons/icon.svg" alt="UK Monogram Logo" class="w-full h-full object-contain">
+                <div class="w-14 h-14 rounded-2xl overflow-hidden border-2 border-sky-400/70 mb-4 shadow-lg bg-[#040f26]">
+                    <img src="assets/icons/icon-192.png" alt="Umang Kakkad Logo" class="w-full h-full object-cover">
                 </div>
 
                 <h3 class="text-xl font-bold text-white mb-2 uppercase tracking-wide">Umang Kakkad</h3>
@@ -6049,12 +6007,8 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
 <button id="umang-ai-launcher" type="button" aria-label="Open Umang AI Copilot" aria-controls="umang-ai-panel" aria-expanded="false">
 
-  <span class="ai-launcher-icon" aria-hidden="true">
-    <svg width="24" height="24" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <path d="M122 148L122 282C122 346 164 382 222 382C254 382 276 371 292 352L292 148L246 148L246 286C246 318 232 336 208 336C182 336 168 318 168 286L168 148Z" fill="#FFFFFF"/>
-      <path d="M292 258L378 148L424 148L336 258L428 380L374 380L292 272Z" fill="#F59E0B"/>
-      <path d="M404 86L415 112L441 123L415 134L404 160L393 134L367 123L393 112Z" fill="#FDE68A"/>
-    </svg>
+  <span class="ai-launcher-icon" aria-hidden="true" style="padding:0;overflow:hidden;background:#040f26">
+    <img src="assets/icons/icon-192.png" alt="UK" style="width:100%;height:100%;object-fit:cover;border-radius:50%">
   </span>
   <span class="ai-launcher-label">
     <span>Umang AI Copilot</span>
@@ -6069,12 +6023,8 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
   <header class="umang-ai-head">
 
     <div class="umang-ai-brand">
-      <span class="umang-ai-logo" aria-hidden="true">
-        <svg width="24" height="24" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M122 148L122 282C122 346 164 382 222 382C254 382 276 371 292 352L292 148L246 148L246 286C246 318 232 336 208 336C182 336 168 318 168 286L168 148Z" fill="#FFFFFF"/>
-          <path d="M292 258L378 148L424 148L336 258L428 380L374 380L292 272Z" fill="#F59E0B"/>
-          <path d="M404 86L415 112L441 123L415 134L404 160L393 134L367 123L393 112Z" fill="#FDE68A"/>
-        </svg>
+      <span class="umang-ai-logo" aria-hidden="true" style="padding:0;overflow:hidden;background:#040f26">
+        <img src="assets/icons/icon-192.png" alt="UK" style="width:100%;height:100%;object-fit:cover">
       </span>
       <div>
         <div class="umang-ai-title">Umang AI Assistant</div>
@@ -6092,12 +6042,8 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
   <div class="umang-ai-welcome" id="umang-ai-welcome">
 
-    <div class="umang-ai-welcome-badge" aria-hidden="true">
-      <svg width="34" height="34" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d="M122 148L122 282C122 346 164 382 222 382C254 382 276 371 292 352L292 148L246 148L246 286C246 318 232 336 208 336C182 336 168 318 168 286L168 148Z" fill="#FFFFFF"/>
-        <path d="M292 258L378 148L424 148L336 258L428 380L374 380L292 272Z" fill="#F59E0B"/>
-        <path d="M404 86L415 112L441 123L415 134L404 160L393 134L367 123L393 112Z" fill="#FDE68A"/>
-      </svg>
+    <div class="umang-ai-welcome-badge" aria-hidden="true" style="padding:0;overflow:hidden;background:#040f26">
+      <img src="assets/icons/icon-192.png" alt="UK" style="width:100%;height:100%;object-fit:cover">
     </div>
 
     <h3>How can I help you today?</h3>
