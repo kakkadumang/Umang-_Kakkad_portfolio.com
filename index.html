@@ -3315,9 +3315,11 @@ section[id], footer[id] { scroll-margin-top: 90px; }
 .ol-brand {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 8px;
   text-decoration: none;
-  flex-shrink: 0;
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 100%;
   background: transparent;
   border: 0;
   padding: 0;
@@ -3347,12 +3349,16 @@ section[id], footer[id] { scroll-margin-top: 90px; }
   display: block !important;
 }
 .ol-brand-name {
-  font-size: 18px !important;
+  font-size: 17px !important;
   font-weight: 800 !important;
   color: #FFFFFF !important;
   letter-spacing: -0.02em;
-  line-height: 1;
+  line-height: 1.15;
   margin: 0 !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
 }
 .ol-brand-name span { color: var(--ol-amber); }
 
@@ -3446,7 +3452,57 @@ section[id], footer[id] { scroll-margin-top: 90px; }
 /* Mobile Dropdown Menu inside pill header */
 @media (max-width: 1023px) {
   .ol-header-wrap { padding: 8px 10px; }
-  .ol-pill-nav { padding: 7px 8px 7px 10px; border-radius: 9999px; }
+  .ol-pill-nav {
+    padding: 6px 7px 6px 8px !important;
+    gap: 8px !important;
+    border-radius: 9999px;
+  }
+  .ol-pill-nav .header-identity {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+  }
+  .ol-brand {
+    gap: 7px !important;
+    width: auto !important;
+    max-width: 100% !important;
+    flex: 1 1 auto !important;
+  }
+  .ol-brand-circle {
+    width: 31px !important;
+    height: 31px !important;
+  }
+  .ol-brand-name {
+    font-size: clamp(13px, 3.8vw, 16px) !important;
+    line-height: 1.15 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  .ol-nav-actions {
+    gap: 4px !important;
+    flex-shrink: 0 !important;
+    margin-left: auto !important;
+  }
+  .ol-nav-app-btn {
+    padding: 6px 9px !important;
+    font-size: 11px !important;
+    gap: 3px !important;
+    flex-shrink: 0 !important;
+  }
+  .ol-nav-app-btn svg { width: 13px !important; height: 13px !important; }
+  .ol-nav-admin {
+    width: 30px !important;
+    height: 30px !important;
+    font-size: 11.5px !important;
+    flex-shrink: 0 !important;
+  }
+  #mobile-menu-btn {
+    width: 32px !important;
+    height: 32px !important;
+    flex-shrink: 0 !important;
+  }
+  #mobile-menu-btn svg { width: 18px !important; height: 18px !important; }
   .ol-nav-contact { display: none; }
   #nav-links.flex {
     position: fixed !important;
@@ -3478,6 +3534,13 @@ section[id], footer[id] { scroll-margin-top: 90px; }
     background: var(--ol-amber) !important;
     color: var(--ol-ink) !important;
   }
+}
+
+/* Extra-narrow phones (<=390px): keep full "Umang Kakkad" cleanly visible with zero overlap */
+@media (max-width: 390px) {
+  .ol-nav-app-btn span { display: none !important; }
+  .ol-nav-app-btn { width: 30px !important; height: 30px !important; padding: 0 !important; justify-content: center !important; }
+  .ol-brand-name { font-size: 14.5px !important; }
 }
 
 /* ---------------- SIGNATURE TYPOGRAPHY & BUTTONS ---------------- */
@@ -3977,15 +4040,31 @@ section[id], footer[id] { scroll-margin-top: 90px; }
   transform: rotate(3deg);
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.25);
 }
-#about #about-bio-container {
-  color: rgba(255, 255, 255, 0.86) !important;
-  font-size: 14.5px !important;
-  line-height: 1.72 !important;
+#about #about-bio-container,
+#about #about-bio-container p,
+#about #about-bio-container span,
+#about #about-bio-container li,
+#about #about-bio-container div {
+  color: rgba(255, 255, 255, 0.92) !important;
+  font-size: 15px !important;
+  line-height: 1.75 !important;
+  font-weight: 400 !important;
 }
 #about #about-bio-container p:first-child {
-  font-size: 17px !important;
+  font-size: 17.5px !important;
   font-weight: 600 !important;
   color: #FFFFFF !important;
+  line-height: 1.55 !important;
+}
+#about #about-bio-container strong,
+#about #about-bio-container b {
+  color: #FAAD1B !important;
+  font-weight: 700 !important;
+}
+#about [data-supabase-skills] span {
+  background: rgba(250, 173, 27, 0.16) !important;
+  border-color: rgba(250, 173, 27, 0.4) !important;
+  color: #FAAD1B !important;
 }
 #about .bg-suGray {
   background: var(--ol-green-elev) !important;
