@@ -34,7 +34,7 @@
 
   <meta name="robots" content="noindex, nofollow">
 
-  <meta name="theme-color" content="#0F4C81">
+  <meta name="theme-color" content="#344C36">
 
   <link rel="icon" type="image/x-icon" href="../favicon.ico?v=2">
   <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32x32.png?v=2">
@@ -50,33 +50,33 @@
 
     :root {
 
-      --blue: #0F4C81;
+      --blue: #344C36;
 
-      --blue-dark: #07193b;
+      --blue-dark: #263A28;
 
-      --sky: #0284C7;
+      --sky: #4A6B4D;
 
-      --blue-light: #EFF6FF;
+      --blue-light: #EDF2ED;
 
-      --blue-border: #BAE6FD;
+      --blue-border: #C5D4C6;
 
-      --orange: #F59E0B;
+      --orange: #FAAD1B;
 
-      --orange-hover: #D97706;
+      --orange-hover: #E69908;
 
-      --orange-light: #FFFBEB;
+      --orange-light: #FFF6DF;
 
-      --navy: #060D1A;
+      --navy: #1E1E1E;
 
-      --navy-sidebar: #09162B;
+      --navy-sidebar: #263A28;
 
-      --ink: #0F172A;
+      --ink: #1E1E1E;
 
-      --muted: #475569;
+      --muted: #666666;
 
-      --line: #E2E8F0;
+      --line: #E6E6E6;
 
-      --bg: #F4F7FB;
+      --bg: #F6F6F6;
 
       --green: #15803D;
 
@@ -3376,6 +3376,256 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
 
 
+
+<style id="ol-admin-dashboard-theme">
+/* Behance "Olivia Smith" Forest Green (#344C36) + Golden Amber (#FAAD1B) Admin Workspace Theme */
+body {
+  background:
+    radial-gradient(ellipse at 96% 0%, rgba(250, 173, 27, 0.08), transparent 34%),
+    radial-gradient(ellipse at 4% 20%, rgba(52, 76, 54, 0.07), transparent 32%),
+    #F6F6F6 !important;
+  color: #1E1E1E !important;
+  font-family: 'Plus Jakarta Sans', Inter, system-ui, sans-serif !important;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: #EFEFEF; }
+::-webkit-scrollbar-thumb { background: #344C36; border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: #FAAD1B; }
+
+/* Topbar */
+.topbar {
+  background: rgba(255, 255, 255, 0.96) !important;
+  border-bottom: 3px solid #FAAD1B !important;
+  box-shadow: 0 6px 24px -10px rgba(38, 58, 40, 0.14) !important;
+}
+.mark {
+  border-radius: 9999px !important;
+  background: #344C36 !important;
+  border: 2.5px solid #FAAD1B !important;
+  box-shadow: 0 6px 16px -4px rgba(52, 76, 54, 0.35) !important;
+}
+.brand-name { color: #1E1E1E !important; }
+.admin-pill {
+  background: #EDF2ED !important;
+  border: 1px solid #C5D4C6 !important;
+  color: #344C36 !important;
+  border-radius: 9999px !important;
+}
+.live-indicator {
+  background: #FFF6DF !important;
+  border: 1px solid #FAAD1B !important;
+  color: #344C36 !important;
+}
+.live-dot {
+  background: #16A34A !important;
+}
+
+/* Forest Green Sidebar */
+aside {
+  background: linear-gradient(180deg, #344C36 0%, #2B402D 65%, #223324 100%) !important;
+  border-right: 4px solid #FAAD1B !important;
+  box-shadow: 8px 0 28px -10px rgba(34, 51, 36, 0.22) !important;
+}
+.nav-label {
+  color: #FAAD1B !important;
+  border-bottom-color: rgba(255, 255, 255, 0.16) !important;
+}
+.nav-btn {
+  color: #EBF1EB !important;
+  border-radius: 12px !important;
+}
+.nav-btn:hover {
+  background: rgba(255, 255, 255, 0.12) !important;
+  border-color: rgba(250, 173, 27, 0.35) !important;
+  color: #FFFFFF !important;
+}
+.nav-btn.active {
+  background: #FFFFFF !important;
+  color: #344C36 !important;
+  border-color: #FAAD1B !important;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18), inset 4px 0 #FAAD1B !important;
+}
+.aside-foot {
+  color: rgba(255, 255, 255, 0.72) !important;
+  border-top-color: rgba(255, 255, 255, 0.16) !important;
+}
+
+/* Headings & Status Pills */
+h1, h2, h3 {
+  font-family: 'Plus Jakarta Sans', 'Space Grotesk', sans-serif !important;
+  color: #1E1E1E !important;
+}
+.status-pill {
+  background: #EDF2ED !important;
+  border-color: #C5D4C6 !important;
+  color: #344C36 !important;
+}
+
+/* Cards & Stat Cards */
+.card {
+  background: #FFFFFF !important;
+  border: 1px solid #E8E8E8 !important;
+  border-radius: 20px !important;
+  box-shadow: 0 6px 22px -12px rgba(30, 30, 30, 0.08) !important;
+}
+.stat-card {
+  background: #FFFFFF !important;
+  border: 1px solid #E8E8E8 !important;
+  border-top: 4px solid #FAAD1B !important;
+  border-radius: 20px !important;
+  box-shadow: 0 8px 22px -12px rgba(30, 30, 30, 0.08) !important;
+}
+.stat-card:hover {
+  border-color: #FAAD1B !important;
+  box-shadow: 0 14px 28px -14px rgba(52, 76, 54, 0.2) !important;
+}
+.stat-card .metric { color: #344C36 !important; }
+
+/* Signature Pill Buttons */
+.btn {
+  background: #344C36 !important;
+  border: 1.5px solid #344C36 !important;
+  color: #FFFFFF !important;
+  border-radius: 9999px !important;
+  box-shadow: 0 6px 16px -6px rgba(52, 76, 54, 0.35) !important;
+}
+.btn:hover {
+  background: #263A28 !important;
+  border-color: #FAAD1B !important;
+  box-shadow: 0 8px 20px -6px rgba(52, 76, 54, 0.45) !important;
+}
+.btn-secondary {
+  background: #FFFFFF !important;
+  color: #344C36 !important;
+  border: 1.5px solid #C5D4C6 !important;
+  box-shadow: none !important;
+}
+.btn-secondary:hover {
+  background: #EDF2ED !important;
+  border-color: #344C36 !important;
+  color: #263A28 !important;
+}
+.btn-orange {
+  background: #FAAD1B !important;
+  border: 1.5px solid #FAAD1B !important;
+  color: #1E1E1E !important;
+  box-shadow: 0 6px 16px -6px rgba(250, 173, 27, 0.55) !important;
+}
+.btn-orange:hover {
+  background: #E69908 !important;
+  border-color: #E69908 !important;
+  color: #1E1E1E !important;
+}
+
+/* Soft Rounded Form Controls */
+input[type="text"],
+input[type="email"],
+input[type="url"],
+input[type="number"],
+input[type="password"],
+input[type="search"],
+input[type="date"],
+textarea,
+select {
+  background: #F4F4F4;
+  border: 1px solid #E2E2E2;
+  border-radius: 12px;
+  color: #1E1E1E;
+}
+input:focus, textarea:focus, select:focus {
+  background: #FFFFFF !important;
+  border-color: #344C36 !important;
+  outline: none !important;
+  box-shadow: 0 0 0 3px rgba(52, 76, 54, 0.14) !important;
+}
+
+/* Review / Feedback Moderation Cards */
+.feedback-card {
+  background: #FFFFFF !important;
+  border: 1px solid #E6E6E6 !important;
+  border-radius: 18px !important;
+}
+.feedback-avatar {
+  background: #FAAD1B !important;
+  color: #1E1E1E !important;
+}
+.feedback-reply {
+  background: #EDF2ED !important;
+  border-left: 4px solid #344C36 !important;
+  border-radius: 12px !important;
+}
+
+/* AI Assistant inside Dashboard */
+.dash-ai-head {
+  background: linear-gradient(135deg, #344C36 0%, #263A28 100%) !important;
+  border-bottom: 3px solid #FAAD1B !important;
+}
+.dash-ai-logo {
+  background: #FAAD1B !important;
+  color: #1E1E1E !important;
+  border-color: #FFFFFF !important;
+}
+.dash-ai-chip-action,
+.dash-ai-prompt {
+  border-color: #E2E2E2 !important;
+  border-radius: 12px !important;
+}
+.dash-ai-chip-action:hover,
+.dash-ai-prompt:hover {
+  background: #FFF6DF !important;
+  border-color: #FAAD1B !important;
+  color: #1E1E1E !important;
+}
+
+/* Modals */
+.cloud-auth-head {
+  background: linear-gradient(135deg, #344C36 0%, #263A28 100%) !important;
+  border-bottom: 3px solid #FAAD1B !important;
+}
+.cloud-auth-dialog {
+  border-radius: 22px !important;
+  overflow: hidden !important;
+}
+
+/* Footer */
+.dashboard-footer {
+  background: #FFFFFF !important;
+  border-top: 1px solid #E6E6E6 !important;
+}
+.footer-logo {
+  background: #344C36 !important;
+  border-color: #FAAD1B !important;
+  border-radius: 9999px !important;
+}
+.footer-bottom-bar {
+  background: #344C36 !important;
+  color: #FFFFFF !important;
+  border-top: 0 !important;
+}
+.footer-bottom-bar .copyright-text { color: #FFFFFF !important; }
+.footer-signature-img {
+  filter: contrast(1.1) !important;
+}
+.footer-card {
+  background: #F6F6F6 !important;
+  border-color: #E6E6E6 !important;
+  border-radius: 16px !important;
+}
+
+/* Responsive mobile drawer polish */
+@media (max-width: 960px) {
+  .layout { grid-template-columns: 1fr !important; }
+  aside {
+    position: static !important;
+    height: auto !important;
+    border-right: 0 !important;
+    border-bottom: 4px solid #FAAD1B !important;
+  }
+}
+</style>
+
 </head>
 
 <body>
@@ -3698,7 +3948,7 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
       <span id="adminEmail" class="admin-pill">Connecting…</span>
 
-      <button id="quickMaintBtn" type="button" class="btn" onclick="window.quickToggleMaintenance()" style="background:#FF9900; color:#fff; font-size:12.5px; padding:6px 14px; font-weight:700; display:inline-flex; align-items:center; gap:6px;" title="Click to toggle Maintenance Mode ON/OFF">
+      <button id="quickMaintBtn" type="button" class="btn" onclick="window.quickToggleMaintenance()" style="background:#FAAD1B; color:#fff; font-size:12.5px; padding:6px 14px; font-weight:700; display:inline-flex; align-items:center; gap:6px;" title="Click to toggle Maintenance Mode ON/OFF">
         <span id="quickMaintIcon">🛡️</span> <span id="quickMaintText">Maintenance: OFF</span>
       </button>
       <a href="../index.html" class="btn btn-secondary" target="_blank" rel="noopener" title="Open portfolio website in new tab">🌐 View Website</a>
@@ -3897,7 +4147,7 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
 
         <!-- System Maintenance Mode & Live Control Card -->
-        <div class="card" id="maintControlCard" style="border-left: 5px solid #FF9900; background: linear-gradient(180deg, #ffffff 0%, #fffbf2 100%); margin-bottom: 24px; box-shadow: 0 4px 16px rgba(255, 153, 0, 0.08);">
+        <div class="card" id="maintControlCard" style="border-left: 5px solid #FAAD1B; background: linear-gradient(180deg, #ffffff 0%, #fffbf2 100%); margin-bottom: 24px; box-shadow: 0 4px 16px rgba(255, 153, 0, 0.08);">
           <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:16px;">
             <div style="flex:1; min-width:280px;">
               <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
@@ -3953,7 +4203,7 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
           <!-- Action Buttons -->
           <div class="actions" style="margin-top:10px; display:flex; flex-wrap:wrap; gap:10px;">
-            <button class="btn btn-primary" id="saveMaintSettingsBtn" type="button" onclick="window.saveMaintenanceSettings()" style="background:#003399; color:#fff;">
+            <button class="btn btn-primary" id="saveMaintSettingsBtn" type="button" onclick="window.saveMaintenanceSettings()" style="background:#344C36; color:#fff;">
               💾 Save Maintenance Settings
             </button>
             <a href="../index.html?preview_maintenance=true" target="_blank" class="btn btn-secondary" style="text-decoration:none; display:inline-flex; align-items:center; gap:6px;">
@@ -4496,7 +4746,7 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
         <button class="dash-ai-prompt" type="button">Draft a warm reply to a 5-star review</button>
       </div>
     </div>
-    <button id="dash-ai-back" type="button" style="display:none;margin:8px 12px 0;align-self:flex-start;border:1px solid #CBD5E1;background:#F8FAFC;color:#0F4C81;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:700">← Suggestions</button>
+    <button id="dash-ai-back" type="button" style="display:none;margin:8px 12px 0;align-self:flex-start;border:1px solid #CBD5E1;background:#F8FAFC;color:#344C36;border-radius:999px;padding:4px 10px;font-size:11px;font-weight:700">← Suggestions</button>
     <div id="dash-ai-messages" aria-live="polite"></div>
     <div class="dash-ai-input-wrap">
       <div class="dash-ai-input-box">
@@ -7475,9 +7725,9 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
         modal.innerHTML = `
 
-          <div style="background:#fff;width:min(920px, 98vw);height:min(92vh, 850px);border-radius:14px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,0.4);border:2px solid #003399">
+          <div style="background:#fff;width:min(920px, 98vw);height:min(92vh, 850px);border-radius:14px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,0.4);border:2px solid #344C36">
 
-            <div style="background:#003399;color:#fff;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid #ff9900;flex-wrap:wrap;gap:8px">
+            <div style="background:#344C36;color:#fff;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;border-bottom:3px solid #FAAD1B;flex-wrap:wrap;gap:8px">
 
               <div style="display:flex;align-items:center;gap:10px;min-width:0">
 
@@ -8437,11 +8687,11 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
           <div style="display:flex;align-items:center;gap:12px">
 
-            <div style="width:46px;height:46px;border-radius:50%;background:#003399;color:#fff;font-size:18px;font-weight:800;display:grid;place-items:center;border:2px solid #ff9900">UK</div>
+            <div style="width:46px;height:46px;border-radius:50%;background:#344C36;color:#fff;font-size:18px;font-weight:800;display:grid;place-items:center;border:2px solid #FAAD1B">UK</div>
 
             <div>
 
-              <h1 style="margin:0;font-size:19px;color:#003399;font-weight:800">UMANG KAKKAD · OFFICIAL PORTFOLIO</h1>
+              <h1 style="margin:0;font-size:19px;color:#344C36;font-weight:800">UMANG KAKKAD · OFFICIAL PORTFOLIO</h1>
 
               <div style="margin-top:2px;color:#475569;font-size:12px;font-weight:600">Official Portfolio Verification · Verified Testimonials & Client Endorsements</div>
 
@@ -8451,7 +8701,7 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
           <div style="text-align:right">
 
-            <div style="background:#ff9900;color:#002266;font-size:10px;font-weight:800;padding:4px 10px;border-radius:6px;display:inline-block">OFFICIALLY CERTIFIED</div>
+            <div style="background:#FAAD1B;color:#1E1E1E;font-size:10px;font-weight:800;padding:4px 10px;border-radius:6px;display:inline-block">OFFICIALLY CERTIFIED</div>
 
             <div style="color:#64748b;font-size:11px;margin-top:4px">${downloadTimestamp}</div>
 
@@ -8461,7 +8711,7 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
 
 
-        <div style="display:flex;gap:14px;background:#f0f6ff;border:1px solid #c3d9ff;padding:10px 14px;border-radius:8px;margin-bottom:18px;font-size:12px;color:#003399;font-weight:700">
+        <div style="display:flex;gap:14px;background:#EDF2ED;border:1px solid #C5D4C6;padding:10px 14px;border-radius:8px;margin-bottom:18px;font-size:12px;color:#344C36;font-weight:700">
 
           <div>Total Verified Reviews: ${rows.length}</div>
 
@@ -8491,11 +8741,11 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
             return `
 
-              <div style="border:1px solid #cbd5e1;border-left:4px solid #ff9900;border-radius:8px;padding:14px 16px;background:#fbfdff">
+              <div style="border:1px solid #cbd5e1;border-left:4px solid #FAAD1B;border-radius:8px;padding:14px 16px;background:#fbfdff">
 
                 <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
 
-                  <span style="font-weight:800;font-size:13.5px;color:#07193b">#${i + 1}. ${escapeHtml(name)}</span>
+                  <span style="font-weight:800;font-size:13.5px;color:#263A28">#${i + 1}. ${escapeHtml(name)}</span>
 
                   <span style="color:#d97706;font-size:13px;font-weight:700">${stars} (${rating}/5)</span>
 
@@ -8505,9 +8755,9 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
                 ${r.admin_reply ? `
 
-                  <div style="margin-top:10px;padding:10px 14px;background:#edf4ff;border-left:3px solid #003399;border-radius:6px;font-size:12px">
+                  <div style="margin-top:10px;padding:10px 14px;background:#EDF2ED;border-left:3px solid #344C36;border-radius:6px;font-size:12px">
 
-                    <div style="font-weight:750;color:#003399;margin-bottom:3px">↩ Reply by Umang Kakkad:</div>
+                    <div style="font-weight:750;color:#344C36;margin-bottom:3px">↩ Reply by Umang Kakkad:</div>
 
                     <div style="color:#334155">${escapeHtml(r.admin_reply)}</div>
 
@@ -8527,11 +8777,11 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
         <!-- Official Authorization Stamp with Signature and QR Code -->
 
-        <div style="margin-top:22px;border:1.5px solid #c3d9ff;background:#fafcff;padding:16px 20px;border-radius:10px;display:flex;justify-content:space-between;align-items:center;gap:16px">
+        <div style="margin-top:22px;border:1.5px solid #C5D4C6;background:#fafcff;padding:16px 20px;border-radius:10px;display:flex;justify-content:space-between;align-items:center;gap:16px">
 
           <div style="max-width:380px">
 
-            <div style="font-size:11px;font-weight:800;color:#003399;text-transform:uppercase;letter-spacing:0.8px">Officially Certified & Authorized</div>
+            <div style="font-size:11px;font-weight:800;color:#344C36;text-transform:uppercase;letter-spacing:0.8px">Officially Certified & Authorized</div>
 
             <div style="font-size:11px;color:#475569;margin-top:4px;line-height:1.5">
 
@@ -8551,13 +8801,13 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
           <!-- Scannable and Clickable QR Code Block -->
 
-          <a href="https://kakkadumang.github.io/Umang-_Kakkad_portfolio.com/" target="_blank" style="text-decoration:none;display:flex;align-items:center;gap:10px;background:#ffffff;padding:8px 12px;border:1.5px solid #003399;border-radius:10px;box-shadow:0 2px 6px rgba(0,51,153,0.08)">
+          <a href="https://kakkadumang.github.io/Umang-_Kakkad_portfolio.com/" target="_blank" style="text-decoration:none;display:flex;align-items:center;gap:10px;background:#ffffff;padding:8px 12px;border:1.5px solid #344C36;border-radius:10px;box-shadow:0 2px 6px rgba(0,51,153,0.08)">
 
             <img src="${UMANG_QR_BASE64}" alt="Portfolio QR" style="width:58px;height:58px;display:block;border-radius:6px">
 
             <div style="text-align:left">
 
-              <div style="font-size:10px;font-weight:800;color:#003399;text-transform:uppercase">Live Portfolio QR</div>
+              <div style="font-size:10px;font-weight:800;color:#344C36;text-transform:uppercase">Live Portfolio QR</div>
 
               <span style="font-size:9.5px;color:#d97706;font-weight:700">Click or Scan ➜</span>
 
@@ -8573,11 +8823,11 @@ if (typeof navigator !== 'undefined' && navigator.onLine === false) {
 
             <img src="${UMANG_SIGNATURE_BASE64}" alt="Umang Kakkad Signature" style="display:block;max-width:150px;height:auto;max-height:48px;margin:0 auto 3px">
 
-            <div style="border-top:1.5px solid #003399;width:140px;margin:0 auto 4px"></div>
+            <div style="border-top:1.5px solid #344C36;width:140px;margin:0 auto 4px"></div>
 
-            <div style="font-size:12px;font-weight:800;color:#003399">UMANG KAKKAD</div>
+            <div style="font-size:12px;font-weight:800;color:#344C36">UMANG KAKKAD</div>
 
-            <div style="font-size:9px;font-weight:750;color:#ff9900">AUTHORIZED PORTFOLIO ADMINISTRATOR</div>
+            <div style="font-size:9px;font-weight:750;color:#FAAD1B">AUTHORIZED PORTFOLIO ADMINISTRATOR</div>
 
           </div>
 
