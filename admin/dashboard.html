@@ -4921,7 +4921,7 @@ input:focus, textarea:focus, select:focus {
 
         { title: "Master of Computer Applications (MCA)", date: "2024 - 2026", description: "GLS University, Ahmedabad", image: "" },
 
-        { title: "Bachelor of Computer Applications (BCA)", date: "2021 - 2024", description: "Saurashtra University", image: "assets/images/bca-provisional-degree.jpeg" }
+        { title: "Bachelor of Computer Applications (BCA)", date: "2021 - 2024", description: "Saurashtra University", certificateLabel: "Official Degree Certificate", image: "assets/images/bca-provisional-degree.jpeg" }
 
       ],
 
@@ -4933,7 +4933,7 @@ input:focus, textarea:focus, select:focus {
 
       certificates: [
 
-        { title: "BCA Provisional Degree Certificate", date: "Saurashtra University", image: "assets/images/bca-provisional-degree.jpeg" },
+        { title: "BCA Official Degree Certificate", date: "Saurashtra University", image: "assets/images/bca-provisional-degree.jpeg" },
 
         { title: "Internship Completion Certificate", date: "AnantaX Technology", image: "assets/images/internship-completion.jpg" }
 
@@ -5123,12 +5123,16 @@ input:focus, textarea:focus, select:focus {
       try {
         const { data } = await Promise.race([
           client.auth.getSession(),
-          new Promise(r => setTimeout(() => r({ data: null }), 2500))
+          new Promise(r => setTimeout(() => r({ data: null }), 8000))
         ]);
         if (data?.session?.access_token && data?.session?.user) {
+          try {
+            sessionStorage.setItem("umang_supabase_session", JSON.stringify(data.session));
+            localStorage.setItem("umang_supabase_session", JSON.stringify(data.session));
+          } catch (_) {}
           return true;
         }
-        // Fallback: restore saved Supabase session from sessionStorage/localStorage
+        // Fallback 1: restore saved Supabase session from sessionStorage/localStorage
         const rawSess = sessionStorage.getItem("umang_supabase_session") || localStorage.getItem("umang_supabase_session");
         if (rawSess) {
           const parsedSess = JSON.parse(rawSess);
@@ -5144,6 +5148,17 @@ input:focus, textarea:focus, select:focus {
               } catch (_) {}
               return true;
             }
+          }
+        }
+        // Fallback 2: attempt token refresh (important for long-lived mobile sessions)
+        if (typeof client.auth.refreshSession === "function") {
+          const { data: refreshed, error: refErr } = await client.auth.refreshSession();
+          if (!refErr && refreshed?.session?.user) {
+            try {
+              sessionStorage.setItem("umang_supabase_session", JSON.stringify(refreshed.session));
+              localStorage.setItem("umang_supabase_session", JSON.stringify(refreshed.session));
+            } catch (_) {}
+            return true;
           }
         }
       } catch (_) {}
@@ -6264,9 +6279,19 @@ input:focus, textarea:focus, select:focus {
 
           }
 
+          if (currentSection === "education") {
+
+            const isBcaOrHasImg = Boolean(d.image) || /bca|bachelor/i.test(d.title || "");
+
+            const defaultCertLabel = d.certificateLabel || d.certificate_label || (isBcaOrHasImg ? "Official Degree Certificate" : "");
+
+            extraFields += field("Certificate Heading / Label (shown above degree photo)", "certificateLabel", defaultCertLabel, "text", "e.g., Official Degree Certificate");
+
+          }
+
           if (["certificates", "projects", "education"].includes(currentSection)) {
 
-            extraFields += uploadField(currentSection === "certificates" ? "Certificate Image" : (currentSection === "education" ? "Provisional Degree / Certificate Image" : "Project Cover Image"), "image", d.image || "");
+            extraFields += uploadField(currentSection === "certificates" ? "Certificate Image" : (currentSection === "education" ? "Official Degree / Certificate Image" : "Project Cover Image"), "image", d.image || "");
 
           }
 
@@ -6530,15 +6555,26 @@ input:focus, textarea:focus, select:focus {
       let storageError = "";
 
       try {
-        await ensureSupabaseSession();
-        if (client) {
+        const hasSess = await ensureSupabaseSession();
+        if (!hasSess) {
+          storageError = "Not signed in to Supabase Auth. Please sign in to upload photos to fast Cloud Storage (synced across Mobile, Laptop & GitHub Pages).";
+        } else if (client) {
           const baseName = file.name.replace(/[^a-zA-Z0-9._-]/g, "-");
           const finalName = isImg && !/\.(jpe?g|png|webp|gif)$/i.test(baseName) ? (baseName + ".jpg") : baseName;
           const path = `uploads/${Date.now()}-${finalName}`;
-          const { error: err } = await client.storage.from(STORAGE_BUCKET).upload(path, uploadBody, {
+          let { error: err } = await client.storage.from(STORAGE_BUCKET).upload(path, uploadBody, {
             upsert: true,
             contentType
           });
+          // Retry once after token refresh if mobile session expired mid-upload
+          if (err && /jwt|token|unauthoriz|401|403/i.test(err.message || "")) {
+            try { await client.auth.refreshSession(); } catch (_) {}
+            const retry = await client.storage.from(STORAGE_BUCKET).upload(path, uploadBody, {
+              upsert: true,
+              contentType
+            });
+            err = retry.error;
+          }
           if (!err) {
             const { data } = client.storage.from(STORAGE_BUCKET).getPublicUrl(path);
             if (data && data.publicUrl) publicUrl = data.publicUrl;
@@ -6619,9 +6655,12 @@ input:focus, textarea:focus, select:focus {
         }
 
         if (publicUrl) {
-          notice(el("editorNotice"), "✓ Uploaded to Cloud Storage! Now click 'Save Changes to Database' to publish to the website.", "success");
+          notice(el("editorNotice"), "✓ Uploaded to Cloud Storage! Now click 'Save Changes to Database' to publish everywhere (Mobile, Desktop, Localhost & GitHub Pages).", "success");
         } else {
-          notice(el("editorNotice"), `⚠️ Cloud Storage upload failed (${storageError || "not signed in"}). Attached compressed inline preview instead — sign in with Supabase Auth so uploads sync cleanly.`, "warning");
+          notice(el("editorNotice"), `⚠️ Cloud Storage upload failed (${storageError || "not signed in"}). Sign in to Cloud DB so your photo gets a fast public URL synced across every device.`, "warning");
+          if (/not signed in|jwt|token|unauthoriz|row-level|401|403/i.test(storageError || "") && typeof window.openCloudAuthModal === "function") {
+            window.openCloudAuthModal();
+          }
         }
       } catch (e) {
         notice(el("editorNotice"), "Could not process file: " + (e.message || "File error."), "error");
@@ -6691,11 +6730,17 @@ input:focus, textarea:focus, select:focus {
 
         let loadedFromDb = false;
 
+        let dbLoadError = "";
+
         if (client) {
 
           const { data, error } = await client.from("portfolio_content").select("section,content,updated_at").eq("section", currentSection).maybeSingle();
 
-          if (!error && data && data.content !== undefined && data.content !== null) {
+          if (error) {
+
+            dbLoadError = error.message || JSON.stringify(error);
+
+          } else if (data && data.content !== undefined && data.content !== null) {
 
             // If events or experience came empty from DB, populate baseline defaults
 
@@ -6719,6 +6764,11 @@ input:focus, textarea:focus, select:focus {
               let allStore = JSON.parse(localStorage.getItem("uk_portfolio_content_all") || "{}");
               allStore[currentSection] = currentContent;
               localStorage.setItem("uk_portfolio_content_all", JSON.stringify(allStore));
+              if (data.updated_at) {
+                let versions = JSON.parse(localStorage.getItem("uk_portfolio_section_versions") || "{}");
+                versions[currentSection] = data.updated_at;
+                localStorage.setItem("uk_portfolio_section_versions", JSON.stringify(versions));
+              }
             } catch (_) {}
 
           }
@@ -6745,11 +6795,17 @@ input:focus, textarea:focus, select:focus {
 
 
 
-        el("recordStatus").textContent = loadedFromDb ? "SAVED IN DATABASE" : "LOCAL / READY";
+        el("recordStatus").textContent = loadedFromDb ? "SAVED IN DATABASE" : (dbLoadError ? "CLOUD UNREACHABLE" : "LOCAL / READY");
 
         renderForm();
 
-        notice(el("editorNotice"), loadedFromDb ? "Loaded records from database. Edit, remove, or add new items." : "Section ready. Add new records and click 'Save Changes' to publish.", "info");
+        if (loadedFromDb) {
+          notice(el("editorNotice"), "Loaded latest records from Cloud Database. Any save updates Mobile, Laptop, Localhost & GitHub Pages together.", "info");
+        } else if (dbLoadError) {
+          notice(el("editorNotice"), `⚠️ Could not load from Cloud Database (${dbLoadError}). Showing local cache — avoid saving until online so you don't overwrite edits from another device.`, "warning");
+        } else {
+          notice(el("editorNotice"), "Section ready. Add new records and click 'Save Changes' to publish.", "info");
+        }
 
       } catch (e) {
 
@@ -6975,8 +7031,21 @@ input:focus, textarea:focus, select:focus {
 
         const timeStr = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
         if (dbSaved) {
+          const savedAtIso = new Date().toISOString();
+          try {
+            let versions = JSON.parse(localStorage.getItem("uk_portfolio_section_versions") || "{}");
+            versions[currentSection] = savedAtIso;
+            localStorage.setItem("uk_portfolio_section_versions", JSON.stringify(versions));
+          } catch (_) {}
+          const hasLargeInlineData = JSON.stringify(parsed).length > 250000;
           el("recordStatus").textContent = "SAVED TO CLOUD";
-          notice(el("editorNotice"), `✓ Successfully saved to Cloud Database! Live site & local site (mobile & desktop) are updated at ${timeStr}.`, "success");
+          notice(
+            el("editorNotice"),
+            hasLargeInlineData
+              ? `✓ Saved to Cloud Database at ${timeStr}! All devices (Mobile, Laptop, Localhost & GitHub Pages) will sync. Tip: A large inline base64 image is inside this section — re-upload it while signed in for instant loading.`
+              : `✓ Successfully saved to Cloud Database! Live site & local site (mobile, laptop & GitHub Pages) are updated at ${timeStr}.`,
+            "success"
+          );
         } else if (dbErrorMsg && (dbErrorMsg.includes("402") || dbErrorMsg.toLowerCase().includes("quota") || dbErrorMsg.toLowerCase().includes("egress") || dbErrorMsg.toLowerCase().includes("payment"))) {
           el("recordStatus").textContent = "SAVED LOCALLY (CLOUD QUOTA)";
           notice(el("editorNotice"), `⚠️ Saved in local browser only! Supabase Cloud notice: Egress quota reached (HTTP 402). Go to https://supabase.com/dashboard -> Billing to unfreeze/reset spend cap.`, "warning");
@@ -7016,7 +7085,7 @@ input:focus, textarea:focus, select:focus {
 
       } else if (currentSection === "education") {
 
-        blankItem = { title: "", date: "", description: "", image: "" };
+        blankItem = { title: "", date: "", description: "", certificateLabel: "", image: "" };
 
       } else if (currentSection === "skills") {
 
@@ -9027,7 +9096,7 @@ input:focus, textarea:focus, select:focus {
 
       { name: "WordPress Event Speech 3", url: "assets/images/wordpress-event-speech-3.jpg", category: "Event & Speech" },
 
-      { name: "BCA Provisional Degree", url: "assets/images/bca-provisional-degree.jpeg", category: "Degree & Certificate" },
+      { name: "BCA Official Degree Certificate", url: "assets/images/bca-provisional-degree.jpeg", category: "Degree & Certificate" },
 
       { name: "BCA Degree Certificate", url: "assets/images/bca-certificate.jpeg", category: "Degree & Certificate" },
 
