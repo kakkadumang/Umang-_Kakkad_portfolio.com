@@ -5564,7 +5564,7 @@ footer#contact #footer-copyright-bar {
                         <p class="text-base text-suBlue mb-3">Shree G.K. &amp; C.K. Bosamia Arts &amp; Commerce College</p>
                         <p class="text-[#555555] text-sm sm:text-base mb-5 leading-relaxed">Completed with a strong foundation in programming, databases, web technologies and software development.</p>
                         <div class="mt-5 border-t border-slate-200 pt-5">
-                            <h4 class="text-xs font-extrabold uppercase tracking-wider mb-3 text-[#344C36]">Provisional Degree Certificate</h4>
+                            <h4 class="text-xs font-extrabold uppercase tracking-wider mb-3 text-[#344C36]">Official Degree Certificate</h4>
                             <div class="relative group inline-block max-w-full">
                                 <img src="assets/images/bca-provisional-degree.jpeg" class="w-full max-w-sm border border-slate-200 p-2 bg-white shadow-sm rounded-xl cursor-pointer" alt="BCA Degree Certificate" onclick="window.open(this.src, '_blank')">
                                 <div class="absolute inset-0 bg-[#344C36]/80 flex items-center justify-center opacity-0 group-hover:opacity-100 transition rounded-xl cursor-pointer" onclick="window.open(this.previousElementSibling ? this.previousElementSibling.src : 'assets/images/bca-provisional-degree.jpeg', '_blank')">
@@ -7233,7 +7233,12 @@ footer#contact #footer-copyright-bar {
 
 <script>
 
-window.loadAndRenderPortfolio = async function(isRealtime = false) {
+window.loadAndRenderPortfolio = async function(isRealtime = false, forceSection = null) {
+
+  if (window.__ukPortfolioSyncInFlight && !isRealtime && !forceSection) {
+    return;
+  }
+  window.__ukPortfolioSyncInFlight = true;
 
   const SUPABASE_URL = 'https://rxbggmwzgbshmpjareav.supabase.co';
 
@@ -7242,7 +7247,7 @@ window.loadAndRenderPortfolio = async function(isRealtime = false) {
   if (!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY) {
 
     console.warn('Supabase URL or Publishable key missing.');
-
+    window.__ukPortfolioSyncInFlight = false;
     return;
 
   }
@@ -7305,28 +7310,87 @@ window.loadAndRenderPortfolio = async function(isRealtime = false) {
       }
     } catch (_) {}
 
-    // 2. Fetch live authoritative data from Supabase Cloud Database (always wins over local cache)
+    // 2. Smart live sync from Supabase Cloud Database (checks lightweight updated_at timestamps first so mobile/laptop/GitHub Pages stay in sync without burning egress)
     try {
-      const fetchUrl = `${SUPABASE_URL.replace(/\/$/, '')}/rest/v1/portfolio_content?select=section,content,updated_at&_t=${Date.now()}`;
+      const sbBase = SUPABASE_URL.replace(/\/$/, '');
+      const sbHeaders = {
+        apikey: SUPABASE_PUBLISHABLE_KEY,
+        Authorization: 'Bearer ' + SUPABASE_PUBLISHABLE_KEY,
+        Accept: 'application/json',
+        'Cache-Control': 'no-cache'
+      };
+      let storedVersions = window.__ukSectionVersions || null;
+      if (!storedVersions) {
+        try { storedVersions = JSON.parse(localStorage.getItem('uk_portfolio_section_versions') || '{}'); } catch (_) { storedVersions = {}; }
+      }
+      const saveCacheSafe = (obj) => {
+        try {
+          localStorage.setItem('uk_portfolio_content_all', JSON.stringify(obj));
+        } catch (_) {
+          try {
+            localStorage.setItem('uk_portfolio_content_all', JSON.stringify(stripHugeDataUrls(obj)));
+          } catch (__) {}
+        }
+      };
+
+      const hasFullLocal = Object.keys(d).length > 0;
+      const isInitialLoad = !window.__ukPortfolioLoadedOnce;
+      let shouldRender = isInitialLoad || Boolean(isRealtime) || Boolean(forceSection);
+      let sectionsToFetch = null;
+
+      if (forceSection) {
+        sectionsToFetch = [forceSection];
+      } else if (!isInitialLoad && hasFullLocal && !isRealtime) {
+        // Lightweight ~1KB check to detect edits made from any device (mobile/desktop/local/GitHub Pages)
+        const metaRes = await fetch(`${sbBase}/rest/v1/portfolio_content?select=section,updated_at&_t=${Date.now()}`, {
+          headers: sbHeaders,
+          cache: 'no-store'
+        });
+        if (metaRes.ok) {
+          const metaRows = await metaRes.json();
+          const changed = [];
+          metaRows.forEach(m => {
+            if (!m || !m.section) return;
+            const prev = storedVersions[m.section];
+            if (!prev || prev !== m.updated_at || !(m.section in d)) {
+              changed.push(m.section);
+            }
+          });
+          if (!changed.length) {
+            window.__ukPortfolioSyncInFlight = false;
+            return;
+          }
+          sectionsToFetch = changed;
+          shouldRender = true;
+        }
+      }
+
+      const fetchUrl = (sectionsToFetch && sectionsToFetch.length && !isInitialLoad)
+        ? `${sbBase}/rest/v1/portfolio_content?select=section,content,updated_at&section=in.(${sectionsToFetch.map(encodeURIComponent).join(',')})&_t=${Date.now()}`
+        : `${sbBase}/rest/v1/portfolio_content?select=section,content,updated_at&_t=${Date.now()}`;
+
       const r = await fetch(fetchUrl, {
-        headers: {
-          apikey: SUPABASE_PUBLISHABLE_KEY,
-          Authorization: 'Bearer ' + SUPABASE_PUBLISHABLE_KEY,
-          Accept: 'application/json'
-        },
+        headers: sbHeaders,
         cache: 'no-store'
       });
       if (r.ok) {
         const rows = await r.json();
-        rows.forEach(x => { d[x.section] = sanitizeStorageUrls(x.content); });
-        try {
-          localStorage.setItem('uk_portfolio_content_all', JSON.stringify(d));
-        } catch (_) {
-          // Fallback: store compact cache excluding huge inline base64 strings
-          try {
-            localStorage.setItem('uk_portfolio_content_all', JSON.stringify(stripHugeDataUrls(d)));
-          } catch (__) {}
-        }
+        rows.forEach(x => {
+          d[x.section] = sanitizeStorageUrls(x.content);
+          if (x.updated_at) storedVersions[x.section] = x.updated_at;
+        });
+        window.__ukSectionVersions = storedVersions;
+        window.__ukPortfolioLoadedOnce = true;
+        shouldRender = true;
+        try { localStorage.setItem('uk_portfolio_section_versions', JSON.stringify(storedVersions)); } catch (_) {}
+        saveCacheSafe(d);
+      } else {
+        console.warn('[Portfolio Sync] Supabase returned HTTP', r.status, r.statusText);
+      }
+
+      if (!shouldRender && !isInitialLoad) {
+        window.__ukPortfolioSyncInFlight = false;
+        return;
       }
     } catch (fetchErr) {
       console.warn('Database fetch fallback to cache:', fetchErr);
@@ -7589,7 +7653,7 @@ window.loadAndRenderPortfolio = async function(isRealtime = false) {
 
 
 
-    // 5. Render Education Section (MCA + BCA Provisional Degree Certificate)
+    // 5. Render Education Section (MCA + BCA Official Degree Certificate)
 
     if (Array.isArray(d.education)) {
 
@@ -7625,7 +7689,9 @@ window.loadAndRenderPortfolio = async function(isRealtime = false) {
 
             let imgUrl = url(x.image);
 
-            if (isBCA && !imgUrl) {
+            const isDedicatedCertCard = /certificate|degree/i.test(x.title || '');
+
+            if (isBCA && !imgUrl && !isDedicatedCertCard) {
 
               imgUrl = 'assets/images/bca-provisional-degree.jpeg';
 
@@ -7663,6 +7729,10 @@ window.loadAndRenderPortfolio = async function(isRealtime = false) {
 
 
 
+            const certLabel = (x.certificateLabel || x.certificate_label || '').trim() || 'Official Degree Certificate';
+
+
+
             const certHtml = imgUrl ? `
 
               <div class="mt-6 border-t pt-5">
@@ -7671,13 +7741,13 @@ window.loadAndRenderPortfolio = async function(isRealtime = false) {
 
                   <svg class="w-5 h-5 text-suOrange" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg> 
 
-                  Provisional Degree Certificate
+                  ${esc(certLabel)}
 
                 </h4>
 
                 <div class="relative group inline-block">
 
-                  <img src="${esc(imgUrl)}" alt="${esc(x.title)}" class="w-full max-w-sm border-2 border-gray-200 p-2 bg-white shadow-sm rounded-lg group-hover:shadow-md transition cursor-pointer" onclick="window.open(this.src,'_blank')" onerror="if(this.src.indexOf('assets/')===-1){this.src='assets/images/bca-provisional-degree.jpeg';}else{this.style.display='none';}">
+                  <img src="${esc(imgUrl)}" alt="${esc(x.title)}" class="w-full max-w-sm border-2 border-gray-200 p-2 bg-white shadow-sm rounded-lg group-hover:shadow-md transition cursor-pointer" onclick="window.open(this.src,'_blank')" onerror="this.style.opacity='0.35'; this.title='Image failed to load. Refresh or check connection.';">
 
                   <div class="absolute inset-0 bg-suBlue/80 flex items-center justify-center opacity-0 group-hover:opacity-100 transition rounded-lg cursor-pointer" onclick="window.open('${esc(imgUrl)}','_blank')">
 
@@ -8295,6 +8365,10 @@ window.loadAndRenderPortfolio = async function(isRealtime = false) {
 
     document.documentElement.dataset.portfolioDataLoaded = 'error';
 
+  } finally {
+
+    window.__ukPortfolioSyncInFlight = false;
+
   }
 
 };
@@ -8317,7 +8391,7 @@ if (typeof BroadcastChannel !== 'undefined') {
         if (event.data.section === 'faq' && typeof window.reloadPortfolioFaqs === 'function') {
           window.reloadPortfolioFaqs();
         } else {
-          window.loadAndRenderPortfolio(true);
+          window.loadAndRenderPortfolio(true, event.data.section || null);
         }
       }
     };
@@ -8345,7 +8419,7 @@ window.addEventListener('focus', function() {
 });
 setInterval(function() {
   if (!document.hidden) window.loadAndRenderPortfolio(false);
-}, 15000);
+}, 20000);
 
 // 4. Supabase Realtime WebSocket Listener (Pushes live updates to any device anywhere)
 if (window.supabase) {
@@ -8355,8 +8429,9 @@ if (window.supabase) {
     const liveClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
     liveClient.channel('portfolio_cloud_sync')
       .on('postgres_changes', { event: '*', schema: 'public', table: 'portfolio_content' }, function(payload) {
-        console.log('[Portfolio Realtime] Cloud Database push received:', payload);
-        window.loadAndRenderPortfolio(true);
+        const changedSec = payload?.new?.section || payload?.old?.section || null;
+        console.log('[Portfolio Realtime] Cloud Database push received:', changedSec, payload);
+        window.loadAndRenderPortfolio(true, changedSec);
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'faq_items' }, function(payload) {
         console.log('[Portfolio Realtime] FAQ push received:', payload);
@@ -8364,7 +8439,7 @@ if (window.supabase) {
       })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'visitor_feedback' }, function(payload) {
         console.log('[Portfolio Realtime] Feedback push received:', payload);
-        window.loadAndRenderPortfolio(true);
+        window.loadAndRenderPortfolio(true, 'feedback');
       })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'site_views' }, function() {
         if (typeof window.fetchAndSyncLiveViews === 'function') window.fetchAndSyncLiveViews(true);
@@ -8379,9 +8454,7 @@ if (window.supabase) {
 
 
 
-<!-- Portfolio Visitor Tracking -->
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- Portfolio Visitor Tracking (Supabase SDK already loaded in <head>) -->
 
 
 
@@ -8451,7 +8524,7 @@ if (window.supabase) {
 
             question: "How can I verify Umang's academic certificates and degrees?",
 
-            answer: "All verified credentials—including the BCA Provisional Degree, Saraswati Honour Recognition, AnantaX Technology Internship Completion, and NASSCOM / Skill India certifications—are viewable in full resolution directly under the Certificates & Achievements section.",
+            answer: "All verified credentials—including the BCA Official Degree Certificate, Saraswati Honour Recognition, AnantaX Technology Internship Completion, and NASSCOM / Skill India certifications—are viewable in full resolution directly under the Certificates & Achievements section.",
 
             category: "Certificates",
 
