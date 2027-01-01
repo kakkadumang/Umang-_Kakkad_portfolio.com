@@ -5328,62 +5328,46 @@ input:focus, textarea:focus, select:focus {
 
 
 
-    // Ensures Events and INFLIBNET 4 Photos exist in DB and LocalStorage
-
+    // Pulls latest Events & Experience from Cloud DB first; only seeds defaults if the CLOUD DB itself is empty.
+    // (Prevents fresh devices/incognito browsers from ever overwriting live mobile/laptop edits!)
     async function autoSyncInitialContent(hasSession = false) {
 
       try {
 
-        const localEvents = localStorage.getItem("uk_portfolio_content_events");
+        if (!client) return;
 
-        if (!localEvents || localEvents === "[]") {
+        const { data: rows, error } = await client
+          .from("portfolio_content")
+          .select("section,content,updated_at")
+          .in("section", ["events", "experience"]);
 
-          localStorage.setItem("uk_portfolio_content_events", JSON.stringify(defaults.events));
+        if (error) return;
 
-        }
+        const bySection = {};
+        (rows || []).forEach(r => { if (r && r.section) bySection[r.section] = r; });
 
-
-
-        const localExp = localStorage.getItem("uk_portfolio_content_experience");
-
-        if (!localExp || localExp === "[]" || !localExp.includes("inflibnet-visit-4")) {
-
-          localStorage.setItem("uk_portfolio_content_experience", JSON.stringify(defaults.experience));
-
-        }
-
-
-
-        if (client && hasSession) {
-
-          if (!localEvents || localEvents === "[]") {
-
+        for (const sec of ["events", "experience"]) {
+          const cloudRow = bySection[sec];
+          const cloudVal = cloudRow?.content;
+          if (Array.isArray(cloudVal) && cloudVal.length > 0) {
+            // Cloud has real live data — sync Cloud -> Local cache safely
+            try {
+              localStorage.setItem("uk_portfolio_content_" + sec, JSON.stringify(cloudVal));
+              let allStore = JSON.parse(localStorage.getItem("uk_portfolio_content_all") || "{}");
+              allStore[sec] = cloudVal;
+              localStorage.setItem("uk_portfolio_content_all", JSON.stringify(allStore));
+            } catch (_) {}
+          } else if (hasSession) {
+            // Only seed defaults when the CLOUD DB itself is genuinely empty
             await client.from("portfolio_content").upsert({
-
-              section: "events",
-
-              content: defaults.events,
-
+              section: sec,
+              content: defaults[sec],
               updated_at: new Date().toISOString()
-
             }, { onConflict: "section" });
-
+            try {
+              localStorage.setItem("uk_portfolio_content_" + sec, JSON.stringify(defaults[sec]));
+            } catch (_) {}
           }
-
-          if (!localExp || localExp === "[]" || !localExp.includes("inflibnet-visit-4")) {
-
-            await client.from("portfolio_content").upsert({
-
-              section: "experience",
-
-              content: defaults.experience,
-
-              updated_at: new Date().toISOString()
-
-            }, { onConflict: "section" });
-
-          }
-
         }
 
       } catch (_) {}
@@ -9636,6 +9620,18 @@ input:focus, textarea:focus, select:focus {
 
       }
 
+    });
+
+    window.addEventListener('pageshow', (e) => {
+      if (e.persisted) {
+        refreshVisitorStats();
+        refreshOverview();
+      }
+    });
+
+    window.addEventListener('online', () => {
+      refreshVisitorStats();
+      refreshOverview();
     });
 
 
