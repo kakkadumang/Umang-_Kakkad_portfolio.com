@@ -7316,8 +7316,7 @@ window.loadAndRenderPortfolio = async function(isRealtime = false, forceSection 
       const sbHeaders = {
         apikey: SUPABASE_PUBLISHABLE_KEY,
         Authorization: 'Bearer ' + SUPABASE_PUBLISHABLE_KEY,
-        Accept: 'application/json',
-        'Cache-Control': 'no-cache'
+        Accept: 'application/json'
       };
       let storedVersions = window.__ukSectionVersions || null;
       if (!storedVersions) {
@@ -7369,10 +7368,18 @@ window.loadAndRenderPortfolio = async function(isRealtime = false, forceSection 
         ? `${sbBase}/rest/v1/portfolio_content?select=section,content,updated_at&section=in.(${sectionsToFetch.map(encodeURIComponent).join(',')})&_t=${Date.now()}`
         : `${sbBase}/rest/v1/portfolio_content?select=section,content,updated_at&_t=${Date.now()}`;
 
-      const r = await fetch(fetchUrl, {
+      let r = await fetch(fetchUrl, {
         headers: sbHeaders,
         cache: 'no-store'
       });
+      if (!r.ok && isInitialLoad) {
+        // Automatic 1-time retry for transient mobile/browser network glitches
+        await new Promise(res => setTimeout(res, 1500));
+        r = await fetch(fetchUrl.replace(/&_t=\d+$/, '') + '&_t=' + Date.now(), {
+          headers: sbHeaders,
+          cache: 'no-store'
+        });
+      }
       if (r.ok) {
         const rows = await r.json();
         rows.forEach(x => {
@@ -8416,6 +8423,16 @@ document.addEventListener('visibilitychange', function() {
 });
 window.addEventListener('focus', function() {
   window.loadAndRenderPortfolio(false);
+});
+window.addEventListener('pageshow', function(e) {
+  if (e.persisted) {
+    window.loadAndRenderPortfolio(false);
+    if (typeof window.reloadPortfolioFaqs === 'function') window.reloadPortfolioFaqs();
+  }
+});
+window.addEventListener('online', function() {
+  window.loadAndRenderPortfolio(false);
+  if (typeof window.reloadPortfolioFaqs === 'function') window.reloadPortfolioFaqs();
 });
 setInterval(function() {
   if (!document.hidden) window.loadAndRenderPortfolio(false);
