@@ -7233,6 +7233,28 @@ footer#contact #footer-copyright-bar {
 
 <script>
 
+window.ukOpenImage = function(src, title) {
+  if (!src) return;
+  if (!/^data:/i.test(src)) {
+    window.open(src, '_blank', 'noopener,noreferrer');
+    return;
+  }
+  let ov = document.getElementById('uk-img-lightbox');
+  if (!ov) {
+    ov = document.createElement('div');
+    ov.id = 'uk-img-lightbox';
+    ov.style.cssText = 'position:fixed;inset:0;background:rgba(15,23,42,0.92);z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;cursor:zoom-out;';
+    ov.innerHTML = '<button type="button" aria-label="Close" style="position:absolute;top:16px;right:18px;background:#ffffff;color:#0f172a;border:none;border-radius:999px;width:40px;height:40px;font-size:20px;font-weight:700;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,0.3);">✕</button><img id="uk-img-lightbox-img" style="max-width:96vw;max-height:84vh;object-fit:contain;border-radius:10px;background:#fff;padding:6px;box-shadow:0 12px 40px rgba(0,0,0,0.45);" alt=""><div id="uk-img-lightbox-cap" style="color:#e2e8f0;font-size:13px;font-weight:600;margin-top:12px;text-align:center;"></div>';
+    ov.addEventListener('click', function() { ov.style.display = 'none'; });
+    document.body.appendChild(ov);
+  }
+  const img = document.getElementById('uk-img-lightbox-img');
+  const cap = document.getElementById('uk-img-lightbox-cap');
+  if (img) img.src = src;
+  if (cap) cap.textContent = title || 'Certificate Preview';
+  ov.style.display = 'flex';
+};
+
 window.loadAndRenderPortfolio = async function(isRealtime = false, forceSection = null) {
 
   if (window.__ukPortfolioSyncInFlight && !isRealtime && !forceSection) {
@@ -7754,9 +7776,9 @@ window.loadAndRenderPortfolio = async function(isRealtime = false, forceSection 
 
                 <div class="relative group inline-block">
 
-                  <img src="${esc(imgUrl)}" alt="${esc(x.title)}" class="w-full max-w-sm border-2 border-gray-200 p-2 bg-white shadow-sm rounded-lg group-hover:shadow-md transition cursor-pointer" onclick="window.open(this.src,'_blank')" onerror="this.style.opacity='0.35'; this.title='Image failed to load. Refresh or check connection.';">
+                  <img src="${esc(imgUrl)}" alt="${esc(x.title)}" class="w-full max-w-sm border-2 border-gray-200 p-2 bg-white shadow-sm rounded-lg group-hover:shadow-md transition cursor-pointer" onclick="window.ukOpenImage ? window.ukOpenImage(this.src, this.alt) : window.open(this.src,'_blank')" onerror="this.style.opacity='0.35'; this.title='Image failed to load. Refresh or check connection.';">
 
-                  <div class="absolute inset-0 bg-suBlue/80 flex items-center justify-center opacity-0 group-hover:opacity-100 transition rounded-lg cursor-pointer" onclick="window.open('${esc(imgUrl)}','_blank')">
+                  <div class="absolute inset-0 bg-suBlue/80 flex items-center justify-center opacity-0 group-hover:opacity-100 transition rounded-lg cursor-pointer" onclick="const im=this.previousElementSibling; if(im){ window.ukOpenImage ? window.ukOpenImage(im.src, im.alt) : window.open(im.src,'_blank'); }">
 
                     <span class="text-white font-bold border-2 border-white px-4 py-2 rounded uppercase tracking-wide text-xs">View Full Size ↗</span>
 
@@ -8103,7 +8125,7 @@ window.loadAndRenderPortfolio = async function(isRealtime = false, forceSection 
           grid.innerHTML = d.certificates.map(x => `
             <article class="bg-white p-5 border border-slate-200/80 shadow-sm rounded-2xl academic-card text-center border-t-4 border-t-suBlue flex flex-col">
               <div class="certificate-image-frame mb-4 h-48 bg-slate-50 rounded-xl flex items-center justify-center p-2.5 border border-slate-200/70 overflow-hidden">
-                ${url(x.image) ? `<img src="${esc(url(x.image))}" alt="${esc(x.title || 'Certificate')}" class="max-h-full max-w-full object-contain cursor-pointer hover:scale-105 transition duration-300" onclick="window.open(this.src,'_blank')" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
+                ${url(x.image) ? `<img src="${esc(url(x.image))}" alt="${esc(x.title || 'Certificate')}" class="max-h-full max-w-full object-contain cursor-pointer hover:scale-105 transition duration-300" onclick="window.ukOpenImage ? window.ukOpenImage(this.src, this.alt) : window.open(this.src,'_blank')" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';">
                   <div class="hidden text-xs text-slate-400 p-2">Certificate preview unavailable</div>` : `<span class="text-sm text-slate-400">Verified Credential</span>`}
               </div>
               <h3 class="font-bold text-slate-900 text-sm sm:text-base">${esc(x.title || 'Certificate')}</h3>
